@@ -1,0 +1,27 @@
+{
+  "site": {
+    "name": "jnyeholt.io",
+    "title": "Wintermuted | Web apps by Jameson Nyeholt",
+    "description": "Web apps that Jameson Nyeholt builds for fun, under the name Wintermuted, each at its own address on jnyeholt.io."
+  },
+  "intro": {
+    "heading": "Wintermuted",
+    "lede": "Web apps that Jameson Nyeholt builds for fun, under the name Wintermuted.",
+    "links": "Find their code on <github>GitHub</github>, and more about Jameson at <site>jnyeholt.dev</site>."
+  },
+  "apps": {
+    "heading": "Apps",
+    "movingNote": "Apps marked Moving are on their way to their own address on jnyeholt.io. Until then, their links go to their code on GitHub.",
+    "moving": "Moving",
+    "onGitHub": "{{name}} on GitHub"
+  },
+  "footer": {
+    "report": "<issues>Report a problem with this page</issues>"
+  },
+  "notFound": {
+    "title": "Page not found | jnyeholt.io",
+    "heading": "Page not found",
+    "body": "There's no page at this address.",
+    "home": "Go to the homepage"
+  }
+}

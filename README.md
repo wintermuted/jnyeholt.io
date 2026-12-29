@@ -2,4 +2,72 @@
 
 The homepage for [jnyeholt.io](https://jnyeholt.io/): a directory of Wintermuted's apps, each hosted at `https://<app>.jnyeholt.io/`.
 
-It's served by a Cloudflare Worker with static assets, as [wintermuted/corpo](https://github.com/wintermuted/corpo)'s hosting standard describes.
+It's a static page that a Cloudflare Worker serves as static assets, following [ADR 0008](https://github.com/wintermuted/corpo/blob/main/docs/adr/0008-host-each-app-on-cloudflare-workers-with-one-shared-deploy-token.md) and corpo's [hosting runbook](https://github.com/wintermuted/corpo/blob/main/hosting/README.md). The page needs no JavaScript.
+
+## What's here
+
+| Path | What it is |
+|---|---|
+| [`data/apps.json`](data/apps.json) | One entry for each app in the hosting Epic, [wintermuted/corpo#407](https://github.com/wintermuted/corpo/issues/407) |
+| [`src/en.json`](src/en.json) | The page's English copy |
+| [`src/build.mjs`](src/build.mjs) | Builds `dist/`: `index.html` and `404.html` from the data and the copy, `styles.css` from [Wintermuted UI](https://github.com/wintermuted/wintermuted-ui)'s theme and [`src/styles.css`](src/styles.css), and everything in `public/` unchanged |
+| [`public/_headers`](public/_headers) | The hosting template's security headers |
+| [`public/icons/`](public/icons) | The apps' own marks, as [the blog](https://jnyeholt.dev/)'s project pages show them |
+| [`src/lucide/`](src/lucide) | [Lucide](https://lucide.dev/) icons, under [their license](src/lucide/LICENSE), for apps without a mark |
+| [`wrangler.jsonc`](wrangler.jsonc) | The Worker's configuration: the Worker `jnyeholt-io`, with the custom domain `jnyeholt.io` |
+| [`tests/`](tests) | `site.test.mjs` checks the data, the built pages, the headers and the Worker's configuration. `pages.spec.mjs` checks both pages in Chromium. |
+| [`.github/workflows/`](.github/workflows) | CI and the deploy, and the hosting template's preview workflows |
+
+## Develop
+
+Use Node 26, from [`.nvmrc`](.nvmrc), and the npm 11 that comes with it. [`.npmrc`](.npmrc) sets `strict-allow-scripts`, and `allowScripts` in `package.json` turns off esbuild's and workerd's install scripts, which Wrangler doesn't need.
+
+```sh
+npm ci
+npm run build       # writes dist/
+npm test            # the data, the built pages, the headers and wrangler.jsonc
+npm run test:pages  # builds dist/, then runs axe and the page checks in Chromium against `wrangler dev`
+npx wrangler dev    # serves dist/ at http://localhost:8787 the way the Worker does
+```
+
+`npm run test:pages` needs Chromium for the lockfile's Playwright version (`npx playwright install chromium`). CI runs it in the matching Playwright image.
+
+After any dependency change, run `npm run lockfile:normalize`, so every package in `package-lock.json` resolves from the public npm registry. CI checks it with `npm run lockfile:check`.
+
+## Mark an app live
+
+An app's entry in [`data/apps.json`](data/apps.json) has:
+
+- `id`: the repository's name, which is also its subdomain;
+- `name`: the app's own name, from its page title or web manifest;
+- `icon`: either `icons/<file>.svg`, the app's mark in [`public/icons/`](public/icons), or `lucide:<name>`, a [Lucide](https://lucide.dev/icons/) icon in [`src/lucide/`](src/lucide). Use the same icon as the app's project page on the blog. If it has none, use the blog's default for its kind, such as `lucide:globe` for a web app;
+- `description`: the repository's one-line description on GitHub;
+- `public`: whether the repository is public;
+- `live`: whether the app is served at its new address;
+- `path`, optionally: the page to link to, when it isn't `/`, such as wintermuted-ui's `/showcase/`.
+
+While `live` is `false`, the page lists the app as Moving and links to its repository on GitHub. A private repository that isn't live, such as sub-killer's, isn't listed at all.
+
+When an app has moved, as step 3 of the [hosting runbook](https://github.com/wintermuted/corpo/blob/main/hosting/README.md#3-check-the-new-address) checks:
+
+1. Check that `https://<id>.jnyeholt.io/`, plus its `path`, returns 200 with the app's own content, not only a status, for example with `curl -sL https://<id>.jnyeholt.io/ | grep '<title>'`.
+2. In a pull request, set its `live` to `true`. If its repository is private, also fill in its `description` from the repository's description on GitHub; the build fails without one.
+3. Check that its `name` and `description` still match its title or manifest and its repository's description.
+
+`npm test` fails if a live app's link isn't `https://<id>.jnyeholt.io/...`, or if anything links to the old GitHub Pages address, which Safe Browsing flags ([wintermuted/corpo#403](https://github.com/wintermuted/corpo/issues/403)).
+
+## Deploy
+
+CI builds the site and keeps it as the `site` artifact. On a push to `main`, once the tests and the page checks pass, the `cloudflare` job deploys that artifact with the Wrangler version the lockfile pins, and `cloudflare-health` checks `https://jnyeholt.io/`. To deploy again, re-run the latest run on `main`.
+
+- The deploy uses the shared Cloudflare token in the `cloudflare` environment, which only `main` can read. The job that holds it runs only Wrangler: no `npm ci`, no repository scripts and no pull request code.
+- Each pull request from a branch of this repository gets a preview at `pr-<number>-jnyeholt-io.wintermuted.workers.dev`, posted as a comment, and the preview is deleted when the pull request closes.
+- Wrangler attaches the custom domain `jnyeholt.io` on the first deploy and adds its DNS record. Don't change DNS by hand, and never use `mail.jnyeholt.io`, which sends Player Character's sign-in email.
+- `Strict-Transport-Security` is `max-age=31536000`, with no `includeSubDomains` or `preload`: on the apex, either would reach every subdomain of jnyeholt.io.
+- There's no `www.jnyeholt.io`.
+
+To roll back, open the Worker's **Deployments** tab in Cloudflare and roll back to the previous version, or run `npx wrangler rollback`.
+
+## Report a problem
+
+[Open an issue](https://github.com/wintermuted/jnyeholt.io/issues), including anything that stops you from using the page with a keyboard, a screen reader, zoom or your color settings.

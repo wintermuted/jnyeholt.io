@@ -1,0 +1,143 @@
+/* The homepage's own layout, on top of Wintermuted UI's theme. It uses logical properties, as
+   corpo's internationalization standard asks, so the layout would mirror in a right-to-left
+   language. */
+
+:root {
+  color-scheme: light dark;
+}
+
+/* Solid colors instead of the theme's background gradient and translucent cards. axe can't
+   measure contrast over a gradient or a backdrop filter, so it reported every text color as
+   incomplete; tests/pages.spec.mjs fails if it can't measure one again. */
+body {
+  background: var(--wm-color-bg);
+}
+
+.site-header,
+main,
+.site-footer {
+  inline-size: 100%;
+  max-inline-size: 64rem;
+  margin-inline: auto;
+  padding-inline: var(--wm-space-6);
+}
+
+.site-header {
+  padding-block-start: var(--wm-space-6);
+}
+
+.site-brand {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--wm-space-3);
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.site-brand img {
+  border-radius: var(--wm-radius-base);
+}
+
+main {
+  display: grid;
+  gap: 3.5rem;
+  padding-block: clamp(2.5rem, 8vw, 5rem);
+}
+
+.intro {
+  display: grid;
+  gap: var(--wm-space-4);
+  max-inline-size: 40rem;
+}
+
+.lede {
+  color: var(--wm-color-text);
+  font-size: 1.25rem;
+}
+
+.apps {
+  display: grid;
+  gap: var(--wm-space-4);
+}
+
+.app-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 17rem), 1fr));
+  gap: var(--wm-space-4);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.app {
+  display: flex;
+  flex-direction: column;
+  gap: var(--wm-space-3);
+  padding: var(--wm-space-5);
+  background: var(--wm-color-surface-solid);
+  backdrop-filter: none;
+}
+
+.app-heading {
+  display: flex;
+  align-items: center;
+  gap: var(--wm-space-3);
+}
+
+/* The name and its Moving badge, which wraps under the name rather than under the icon. */
+.app-title {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--wm-space-2);
+  min-inline-size: 0;
+}
+
+/* Each app's icon, at the size the blog's project list shows it. */
+.app-icon {
+  flex: none;
+  inline-size: 3rem;
+  block-size: 3rem;
+  object-fit: contain;
+}
+
+/* The blog's tile for an app without a mark: a Lucide icon in a bordered square. */
+.app-icon-symbol {
+  display: grid;
+  place-items: center;
+  border: 1px solid var(--wm-color-border-strong);
+  border-radius: 0.75rem;
+  color: var(--wm-color-text-secondary);
+}
+
+.app-icon-symbol svg {
+  inline-size: 1.5rem;
+  block-size: 1.5rem;
+}
+
+.app-address,
+.app-link {
+  margin-block-start: auto;
+  font-size: var(--wm-text-sm);
+}
+
+.app-address {
+  color: var(--wm-color-text-muted);
+  overflow-wrap: anywhere;
+}
+
+.not-found {
+  justify-items: start;
+  gap: var(--wm-space-4);
+}
+
+a:focus-visible {
+  outline: 2px solid var(--wm-color-accent);
+  outline-offset: 2px;
+  border-radius: var(--wm-radius-xs);
+}
+
+.site-footer {
+  padding-block-end: var(--wm-space-6);
+  font-size: var(--wm-text-sm);
+}

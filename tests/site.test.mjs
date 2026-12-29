@@ -1,0 +1,239 @@
+// Checks the built site, the app data and the Worker's configuration. Run with `npm test`.
+import assert from "node:assert/strict";
+import { mkdtempSync, readdirSync, readFileSync, rmSync, statSync } from "node:fs";
+import { createRequire } from "node:module";
+import { tmpdir } from "node:os";
+import { join, relative, resolve } from "node:path";
+import { after, before, test } from "node:test";
+import { build, darkTokens, loadApps, loadCopy, message, renderIndex, validateApps } from "../src/build.mjs";
+
+const root = resolve(import.meta.dirname, "..");
+const apps = loadApps();
+let dist;
+
+before(() => {
+  dist = build({ outDir: mkdtempSync(join(tmpdir(), "jnyeholt-io-")), siteUrl: "https://jnyeholt.io/" });
+});
+after(() => rmSync(dist, { recursive: true, force: true }));
+
+const read = (file) => readFileSync(join(dist, file), "utf8");
+
+/** Every href and src in some HTML, with &amp; decoded. */
+const links = (html) => [...html.matchAll(/\s(?:href|src)="([^"]*)"/g)].map((match) => match[1].replaceAll("&amp;", "&"));
+
+/** Every href in some HTML: the links, without images and stylesheets' sources. */
+const hrefs = (html) => [...html.matchAll(/<a\s[^>]*href="([^"]*)"/g)].map((match) => match[1].replaceAll("&amp;", "&"));
+
+/** The <li> that index.html renders for an app, or undefined. */
+function card(html, id) {
+  return html.match(new RegExp(`<li [^>]*data-app="${id}"[^>]*>[\\s\\S]*?</li>`))?.[0];
+}
+
+function filesIn(dir) {
+  return readdirSync(dir).flatMap((name) => {
+    const path = join(dir, name);
+    return statSync(path).isDirectory() ? filesIn(path) : [path];
+  });
+}
+
+/** Parses wrangler.jsonc, whose comments are on lines of their own and which has trailing commas. */
+function readWranglerConfig() {
+  const text = readFileSync(join(root, "wrangler.jsonc"), "utf8")
+    .split(/\r?\n/)
+    .filter((line) => !line.trim().startsWith("//"))
+    .join("\n")
+    .replace(/,(\s*[}\]])/g, "$1");
+  return JSON.parse(text);
+}
+
+test("the data has one entry for each app in the hosting Epic", () => {
+  assert.deepEqual(
+    apps.map((app) => app.id).sort(),
+    [
+      "game-of-life",
+      "icon-builder",
+      "inventory",
+      "litrpg-cyoa",
+      "overworld",
+      "pixel-art-builder",
+      "sub-killer",
+      "wintermuted-ui",
+    ],
+  );
+});
+
+test("nothing links to wintermuted.github.io, which Safe Browsing flags", () => {
+  const checked = [dist, join(root, "data"), join(root, "src"), join(root, "public")].flatMap(filesIn);
+  for (const file of checked) {
+    assert.doesNotMatch(readFileSync(file, "utf8"), /wintermuted\.github\.io/i, relative(root, file));
+  }
+});
+
+test("every link on both pages uses https or starts at the root", () => {
+  for (const file of ["index.html", "404.html"]) {
+    for (const link of links(read(file))) {
+      assert.match(link, /^(https:\/\/|\/(?!\/))/, `${file}: ${link}`);
+    }
+  }
+});
+
+test("each live app links to https://<app>.jnyeholt.io/", () => {
+  const html = read("index.html");
+  const live = apps.filter((app) => app.live);
+  assert.ok(live.length > 0);
+  for (const app of live) {
+    const item = card(html, app.id);
+    assert.ok(item, `${app.id} isn't listed`);
+    const [href, ...others] = hrefs(item);
+    assert.deepEqual(others, [], `${app.id} has more than one link`);
+    const url = new URL(href);
+    assert.equal(url.protocol, "https:", href);
+    assert.equal(url.host, `${app.id}.jnyeholt.io`, href);
+    assert.equal(url.username + url.password, "", href);
+    assert.equal(url.href, href, href);
+    assert.match(item, new RegExp(`>${app.name}</a>`));
+    assert.doesNotMatch(item, /Moving/);
+  }
+  // Every jnyeholt.io subdomain the page links to belongs to a live app.
+  for (const href of hrefs(html).filter((link) => /^https:\/\/[^/]+\.jnyeholt\.io\//.test(link))) {
+    const app = apps.find((candidate) => new URL(href).host === `${candidate.id}.jnyeholt.io`);
+    assert.ok(app?.live, `${href} isn't a live app's address`);
+  }
+});
+
+test("marking an app live links it to its address, with its path", () => {
+  const marked = apps.map((app) => (app.id === "wintermuted-ui" ? { ...app, live: true } : app));
+  const item = card(renderIndex(validateApps(marked), loadCopy()), "wintermuted-ui");
+  assert.deepEqual(hrefs(item), ["https://wintermuted-ui.jnyeholt.io/showcase/"]);
+  assert.match(item, /data-status="live"/);
+});
+
+test("each public app that hasn't moved links to its repository and says it's moving", () => {
+  const html = read("index.html");
+  for (const app of apps.filter((candidate) => candidate.public && !candidate.live)) {
+    const item = card(html, app.id);
+    assert.ok(item, `${app.id} isn't listed`);
+    assert.deepEqual(hrefs(item), [`https://github.com/wintermuted/${app.id}`]);
+    assert.match(item, /<span class="badge">Moving<\/span>/);
+  }
+  assert.match(html, /Apps marked Moving are on their way/);
+});
+
+test("a private app without a live address is left out", () => {
+  const html = read("index.html");
+  const hidden = apps.filter((app) => !app.public && !app.live);
+  assert.ok(hidden.some((app) => app.id === "sub-killer"));
+  for (const app of hidden) {
+    assert.equal(card(html, app.id), undefined, app.id);
+    assert.ok(!html.includes(app.id) && !html.includes(app.name), app.id);
+  }
+});
+
+test("the app data is checked before the page is built", () => {
+  const app = { id: "example", name: "Example", icon: "lucide:globe", description: "An example.", public: true, live: true };
+  assert.doesNotThrow(() => validateApps([app]));
+  assert.throws(() => validateApps([{ ...app, id: "mail" }]), /isn't an app's address/);
+  assert.throws(() => validateApps([{ ...app, id: "Example.com" }]), /"id" must be/);
+  assert.throws(() => validateApps([{ ...app, path: "//example.com/" }]), /"path" must start/);
+  assert.throws(() => validateApps([{ ...app, url: "https://example.com/" }]), /unknown field "url"/);
+  assert.throws(() => validateApps([{ ...app, description: "" }]), /"description" must be/);
+  assert.doesNotThrow(() => validateApps([{ ...app, description: "", public: false, live: false }]));
+  assert.throws(() => validateApps([{ ...app, icon: undefined }]), /"icon" must be/);
+  assert.throws(() => validateApps([{ ...app, icon: "/icons/example.svg" }]), /"icon" must be/);
+  assert.throws(() => validateApps([{ ...app, icon: "icons/no-such-icon.svg" }]), /there's no public.icons.no-such-icon\.svg/);
+  assert.throws(() => validateApps([{ ...app, icon: "lucide:no-such-icon" }]), /there's no src.lucide.no-such-icon\.svg/);
+  assert.throws(() => validateApps([app, app]), /listed twice/);
+});
+
+test("messages escape their text and fill in values and links", () => {
+  assert.equal(
+    message("<a>Tom & Jerry</a> by {{name}}", { values: { name: "<bdi>X</bdi>" }, tags: { a: (text) => `<b>${text}</b>` } }),
+    "<b>Tom &amp; Jerry</b> by <bdi>X</bdi>",
+  );
+  assert.throws(() => message("<b>bold</b>"), /No markup for <b>/);
+  assert.throws(() => message("{{missing}}"), /No value for \{\{missing\}\}/);
+});
+
+test("each listed app shows its icon, as the blog's project list does", () => {
+  const html = read("index.html");
+  for (const app of apps.filter((candidate) => candidate.public || candidate.live)) {
+    const item = card(html, app.id);
+    if (app.icon.startsWith("icons/")) {
+      assert.match(item, new RegExp(`<img class="app-icon" src="/${app.icon}" alt="" width="48" height="48"`), app.id);
+      assert.deepEqual(readFileSync(join(dist, app.icon)), readFileSync(join(root, "public", app.icon)), app.id);
+    } else {
+      assert.match(item, /<span class="app-icon app-icon-symbol"><svg aria-hidden="true" focusable="false" /, app.id);
+      assert.match(item, /stroke="currentColor"/, app.id);
+    }
+  }
+});
+
+test("the icons have no scripts or outside references", () => {
+  const files = [...filesIn(join(root, "public")), ...filesIn(join(root, "src", "lucide"))].filter((file) => file.endsWith(".svg"));
+  assert.ok(files.length > 0);
+  for (const file of files) {
+    assert.doesNotMatch(readFileSync(file, "utf8"), /<script|<foreignObject|\bon\w+=|href=|url\((?!#)|@import/i, relative(root, file));
+  }
+});
+
+test("the 404 page says the page wasn't found, with links and assets that start at the root", () => {
+  const html = read("404.html");
+  assert.match(html, /<h1>Page not found<\/h1>/);
+  assert.match(html, /<meta name="robots" content="noindex" \/>/);
+  assert.ok(links(html).includes("/"));
+  assert.ok(links(html).includes("/styles.css"));
+});
+
+test("both pages declare English, left to right", () => {
+  for (const file of ["index.html", "404.html"]) {
+    assert.match(read(file), /<html lang="en" dir="ltr">/, file);
+  }
+});
+
+test("styles.css follows the system's dark setting with the theme's own dark tokens", () => {
+  const require = createRequire(join(root, "package.json"));
+  const tokens = readFileSync(require.resolve("@wintermuted/ui-theme/styles/tokens.css"), "utf8");
+  const css = read("styles.css");
+  const darkBlock = css.slice(css.indexOf("@media (prefers-color-scheme: dark)"));
+  assert.ok(darkBlock.includes(darkTokens(tokens)));
+  assert.match(darkTokens(tokens), /--wm-color-bg:/);
+});
+
+test("_headers keeps the template's baseline, with HSTS for this host only", () => {
+  const text = read("_headers");
+  const rules = text.split(/\r?\n/).filter((line) => line.trim() !== "" && !line.startsWith("#"));
+  assert.deepEqual(rules, [
+    "/*",
+    "  Strict-Transport-Security: max-age=31536000",
+    "  X-Content-Type-Options: nosniff",
+    "  Referrer-Policy: strict-origin-when-cross-origin",
+    "  X-Frame-Options: SAMEORIGIN",
+    "  Content-Security-Policy: frame-ancestors 'self'; base-uri 'self'; object-src 'none'; form-action 'self'",
+    "  Permissions-Policy: camera=(), microphone=(), geolocation=(), payment=(), usb=()",
+  ]);
+});
+
+test("wrangler.jsonc serves dist from the jnyeholt-io Worker at the apex only", () => {
+  const config = readWranglerConfig();
+  assert.equal(config.name, "jnyeholt-io");
+  assert.deepEqual(config.assets, {
+    directory: "./dist",
+    not_found_handling: "404-page",
+    html_handling: "auto-trailing-slash",
+  });
+  assert.deepEqual(config.routes, [{ pattern: "jnyeholt.io", custom_domain: true }]);
+  assert.equal(config.workers_dev, false);
+  assert.equal(config.preview_urls, true);
+  assert.deepEqual(config.previews, {});
+  assert.equal(config.main, undefined);
+  assert.equal(config.build, undefined);
+});
+
+test("CI's browser job runs in the Playwright image for the lockfile's version", () => {
+  const lock = JSON.parse(readFileSync(join(root, "package-lock.json"), "utf8"));
+  const version = lock.packages["node_modules/playwright"].version;
+  const workflow = readFileSync(join(root, ".github", "workflows", "ci.yml"), "utf8");
+  const images = [...workflow.matchAll(/mcr\.microsoft\.com\/playwright:v([\d.]+)-noble/g)].map((match) => match[1]);
+  assert.ok(images.length > 0);
+  assert.deepEqual([...new Set(images)], [version]);
+});
