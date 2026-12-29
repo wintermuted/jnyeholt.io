@@ -80,9 +80,39 @@ main {
 
 .app-heading {
   display: flex;
+  align-items: center;
+  gap: var(--wm-space-3);
+}
+
+/* The name and its Moving badge, which wraps under the name rather than under the icon. */
+.app-title {
+  display: flex;
   flex-wrap: wrap;
   align-items: center;
   gap: var(--wm-space-2);
+  min-inline-size: 0;
+}
+
+/* Each app's icon, at the size the blog's project list shows it. */
+.app-icon {
+  flex: none;
+  inline-size: 3rem;
+  block-size: 3rem;
+  object-fit: contain;
+}
+
+/* The blog's tile for an app without a mark: a Lucide icon in a bordered square. */
+.app-icon-symbol {
+  display: grid;
+  place-items: center;
+  border: 1px solid var(--wm-color-border-strong);
+  border-radius: 0.75rem;
+  color: var(--wm-color-text-secondary);
+}
+
+.app-icon-symbol svg {
+  inline-size: 1.5rem;
+  block-size: 1.5rem;
 }
 
 .app-address,

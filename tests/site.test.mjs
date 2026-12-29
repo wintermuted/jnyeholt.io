@@ -21,6 +21,9 @@ const read = (file) => readFileSync(join(dist, file), "utf8");
 /** Every href and src in some HTML, with &amp; decoded. */
 const links = (html) => [...html.matchAll(/\s(?:href|src)="([^"]*)"/g)].map((match) => match[1].replaceAll("&amp;", "&"));
 
+/** Every href in some HTML: the links, without images and stylesheets' sources. */
+const hrefs = (html) => [...html.matchAll(/<a\s[^>]*href="([^"]*)"/g)].map((match) => match[1].replaceAll("&amp;", "&"));
+
 /** The <li> that index.html renders for an app, or undefined. */
 function card(html, id) {
   return html.match(new RegExp(`<li [^>]*data-app="${id}"[^>]*>[\\s\\S]*?</li>`))?.[0];
@@ -81,7 +84,7 @@ test("each live app links to https://<app>.jnyeholt.io/", () => {
   for (const app of live) {
     const item = card(html, app.id);
     assert.ok(item, `${app.id} isn't listed`);
-    const [href, ...others] = links(item);
+    const [href, ...others] = hrefs(item);
     assert.deepEqual(others, [], `${app.id} has more than one link`);
     const url = new URL(href);
     assert.equal(url.protocol, "https:", href);
@@ -92,7 +95,7 @@ test("each live app links to https://<app>.jnyeholt.io/", () => {
     assert.doesNotMatch(item, /Moving/);
   }
   // Every jnyeholt.io subdomain the page links to belongs to a live app.
-  for (const href of links(html).filter((link) => /^https:\/\/[^/]+\.jnyeholt\.io\//.test(link))) {
+  for (const href of hrefs(html).filter((link) => /^https:\/\/[^/]+\.jnyeholt\.io\//.test(link))) {
     const app = apps.find((candidate) => new URL(href).host === `${candidate.id}.jnyeholt.io`);
     assert.ok(app?.live, `${href} isn't a live app's address`);
   }
@@ -101,7 +104,7 @@ test("each live app links to https://<app>.jnyeholt.io/", () => {
 test("marking an app live links it to its address, with its path", () => {
   const marked = apps.map((app) => (app.id === "wintermuted-ui" ? { ...app, live: true } : app));
   const item = card(renderIndex(validateApps(marked), loadCopy()), "wintermuted-ui");
-  assert.deepEqual(links(item), ["https://wintermuted-ui.jnyeholt.io/showcase/"]);
+  assert.deepEqual(hrefs(item), ["https://wintermuted-ui.jnyeholt.io/showcase/"]);
   assert.match(item, /data-status="live"/);
 });
 
@@ -110,7 +113,7 @@ test("each public app that hasn't moved links to its repository and says it's mo
   for (const app of apps.filter((candidate) => candidate.public && !candidate.live)) {
     const item = card(html, app.id);
     assert.ok(item, `${app.id} isn't listed`);
-    assert.deepEqual(links(item), [`https://github.com/wintermuted/${app.id}`]);
+    assert.deepEqual(hrefs(item), [`https://github.com/wintermuted/${app.id}`]);
     assert.match(item, /<span class="badge">Moving<\/span>/);
   }
   assert.match(html, /Apps marked Moving are on their way/);
@@ -127,7 +130,7 @@ test("a private app without a live address is left out", () => {
 });
 
 test("the app data is checked before the page is built", () => {
-  const app = { id: "example", name: "Example", description: "An example.", public: true, live: true };
+  const app = { id: "example", name: "Example", icon: "lucide:globe", description: "An example.", public: true, live: true };
   assert.doesNotThrow(() => validateApps([app]));
   assert.throws(() => validateApps([{ ...app, id: "mail" }]), /isn't an app's address/);
   assert.throws(() => validateApps([{ ...app, id: "Example.com" }]), /"id" must be/);
@@ -135,6 +138,10 @@ test("the app data is checked before the page is built", () => {
   assert.throws(() => validateApps([{ ...app, url: "https://example.com/" }]), /unknown field "url"/);
   assert.throws(() => validateApps([{ ...app, description: "" }]), /"description" must be/);
   assert.doesNotThrow(() => validateApps([{ ...app, description: "", public: false, live: false }]));
+  assert.throws(() => validateApps([{ ...app, icon: undefined }]), /"icon" must be/);
+  assert.throws(() => validateApps([{ ...app, icon: "/icons/example.svg" }]), /"icon" must be/);
+  assert.throws(() => validateApps([{ ...app, icon: "icons/no-such-icon.svg" }]), /there's no public.icons.no-such-icon\.svg/);
+  assert.throws(() => validateApps([{ ...app, icon: "lucide:no-such-icon" }]), /there's no src.lucide.no-such-icon\.svg/);
   assert.throws(() => validateApps([app, app]), /listed twice/);
 });
 
@@ -145,6 +152,28 @@ test("messages escape their text and fill in values and links", () => {
   );
   assert.throws(() => message("<b>bold</b>"), /No markup for <b>/);
   assert.throws(() => message("{{missing}}"), /No value for \{\{missing\}\}/);
+});
+
+test("each listed app shows its icon, as the blog's project list does", () => {
+  const html = read("index.html");
+  for (const app of apps.filter((candidate) => candidate.public || candidate.live)) {
+    const item = card(html, app.id);
+    if (app.icon.startsWith("icons/")) {
+      assert.match(item, new RegExp(`<img class="app-icon" src="/${app.icon}" alt="" width="48" height="48"`), app.id);
+      assert.deepEqual(readFileSync(join(dist, app.icon)), readFileSync(join(root, "public", app.icon)), app.id);
+    } else {
+      assert.match(item, /<span class="app-icon app-icon-symbol"><svg aria-hidden="true" focusable="false" /, app.id);
+      assert.match(item, /stroke="currentColor"/, app.id);
+    }
+  }
+});
+
+test("the icons have no scripts or outside references", () => {
+  const files = [...filesIn(join(root, "public")), ...filesIn(join(root, "src", "lucide"))].filter((file) => file.endsWith(".svg"));
+  assert.ok(files.length > 0);
+  for (const file of files) {
+    assert.doesNotMatch(readFileSync(file, "utf8"), /<script|<foreignObject|\bon\w+=|href=|url\((?!#)|@import/i, relative(root, file));
+  }
 });
 
 test("the 404 page says the page wasn't found, with links and assets that start at the root", () => {

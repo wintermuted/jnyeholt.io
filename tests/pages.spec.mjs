@@ -64,6 +64,15 @@ test("Tab reaches every link in page order, with a visible focus indicator", asy
   expect(reached).toEqual(expected);
 });
 
+test("every image on the home page loads", async ({ page }) => {
+  await page.goto("/");
+  const images = await page.locator("img").evaluateAll((elements) =>
+    elements.map((image) => ({ src: image.getAttribute("src"), width: image.naturalWidth })),
+  );
+  expect(images.length).toBeGreaterThan(1);
+  for (const image of images) expect(image.width, image.src).toBeGreaterThan(0);
+});
+
 test("nothing scrolls sideways at 320 CSS pixels", async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 640 });
   for (const { path } of pages) {

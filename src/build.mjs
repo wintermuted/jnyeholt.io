@@ -1,9 +1,9 @@
 // Builds the homepage into dist/: index.html and 404.html from the app data and the English copy,
 // styles.css from Wintermuted UI's theme and src/styles.css, and everything in public/ unchanged.
 // The page needs no JavaScript. Run it with `npm run build`.
-import { cpSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { cpSync, existsSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { createRequire } from "node:module";
-import { join, resolve } from "node:path";
+import { join, relative, resolve } from "node:path";
 
 const root = resolve(import.meta.dirname, "..");
 const require = createRequire(join(root, "package.json"));
@@ -26,12 +26,24 @@ const THEME_FILES = [
   "styles/components/card.css",
 ];
 
-const APP_FIELDS = new Set(["id", "name", "description", "public", "live", "path"]);
+const APP_FIELDS = new Set(["id", "name", "icon", "description", "public", "live", "path"]);
+
+/**
+ * Where an app's `icon` points: an SVG mark in public/icons/, served at /icons/<file>, or a Lucide
+ * icon in src/lucide/, which the page inlines. Returns undefined for anything else.
+ */
+export function iconSource(icon) {
+  const mark = /^icons\/([a-z0-9]+(?:-[a-z0-9]+)*\.svg)$/.exec(icon ?? "");
+  if (mark) return { kind: "mark", file: join(root, "public", "icons", mark[1]), url: `/${icon}` };
+  const symbol = /^lucide:([a-z0-9]+(?:-[a-z0-9]+)*)$/.exec(icon ?? "");
+  if (symbol) return { kind: "lucide", file: join(root, "src", "lucide", `${symbol[1]}.svg`) };
+  return undefined;
+}
 
 /**
  * Checks the app data and returns it. Throws on the first problem, naming the app.
  * @param {unknown} apps The parsed contents of data/apps.json.
- * @returns {Array<{id: string, name: string, description: string, public: boolean, live: boolean, path?: string}>}
+ * @returns {Array<{id: string, name: string, icon: string, description: string, public: boolean, live: boolean, path?: string}>}
  */
 export function validateApps(apps) {
   if (!Array.isArray(apps)) throw new Error("data/apps.json must be an array of apps.");
@@ -52,6 +64,11 @@ export function validateApps(apps) {
     if (typeof app.name !== "string" || app.name.trim() === "") {
       throw new Error(`${where}: "name" must be the app's own name, from its page title or manifest.`);
     }
+    const icon = iconSource(app.icon);
+    if (!icon) {
+      throw new Error(`${where}: "icon" must be "icons/<file>.svg", a mark in public/icons/, or "lucide:<name>".`);
+    }
+    if (!existsSync(icon.file)) throw new Error(`${where}: there's no ${relative(root, icon.file)} for "icon".`);
     if (typeof app.description !== "string") throw new Error(`${where}: "description" must be a string.`);
     if (typeof app.public !== "boolean") throw new Error(`${where}: "public" must be true or false.`);
     if (typeof app.live !== "boolean") throw new Error(`${where}: "live" must be true or false.`);
@@ -152,11 +169,33 @@ ${main}
 `;
 }
 
+/**
+ * The app's icon, as the blog's project list shows it: its mark as a 48-pixel image, or else a
+ * Lucide icon in a bordered tile. The icon is decorative, because the app's name is next to it.
+ * Lucide icons are inlined, so their `currentColor` strokes follow the theme.
+ */
+function appIcon(app) {
+  const icon = iconSource(app.icon);
+  if (icon.kind === "mark") {
+    return `<img class="app-icon" src="${escapeHtml(icon.url)}" alt="" width="48" height="48" decoding="async" />`;
+  }
+  const svg = readFileSync(icon.file, "utf8")
+    .trim()
+    .replace(/^<svg\b/, '<svg aria-hidden="true" focusable="false"')
+    .replace(/\s*\n\s*/g, " ");
+  return `<span class="app-icon app-icon-symbol">${svg}</span>`;
+}
+
 function liveCard(app) {
   const address = appAddress(app);
   const shown = `${app.id}.${APP_DOMAIN}${app.path && app.path !== "/" ? app.path : ""}`;
   return `          <li class="card app" data-app="${escapeHtml(app.id)}" data-status="live">
-            <h3 class="app-name"><a href="${escapeHtml(address)}" translate="no">${escapeHtml(app.name)}</a></h3>
+            <div class="app-heading">
+              ${appIcon(app)}
+              <div class="app-title">
+                <h3 class="app-name"><a href="${escapeHtml(address)}" translate="no">${escapeHtml(app.name)}</a></h3>
+              </div>
+            </div>
             <p>${escapeHtml(app.description)}</p>
             <p class="app-address" translate="no">${escapeHtml(shown)}</p>
           </li>`;
@@ -166,8 +205,11 @@ function movingCard(app, copy) {
   const name = productName(app.name);
   return `          <li class="card app" data-app="${escapeHtml(app.id)}" data-status="moving">
             <div class="app-heading">
-              <h3 class="app-name" translate="no">${escapeHtml(app.name)}</h3>
-              <span class="badge">${escapeHtml(copy.apps.moving)}</span>
+              ${appIcon(app)}
+              <div class="app-title">
+                <h3 class="app-name" translate="no">${escapeHtml(app.name)}</h3>
+                <span class="badge">${escapeHtml(copy.apps.moving)}</span>
+              </div>
             </div>
             <p>${escapeHtml(app.description)}</p>
             <p class="app-link">${link(repositoryAddress(app))(message(copy.apps.onGitHub, { values: { name } }))}</p>

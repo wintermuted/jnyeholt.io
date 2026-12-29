@@ -12,6 +12,8 @@ It's a static page that a Cloudflare Worker serves as static assets, following [
 | [`src/en.json`](src/en.json) | The page's English copy |
 | [`src/build.mjs`](src/build.mjs) | Builds `dist/`: `index.html` and `404.html` from the data and the copy, `styles.css` from [Wintermuted UI](https://github.com/wintermuted/wintermuted-ui)'s theme and [`src/styles.css`](src/styles.css), and everything in `public/` unchanged |
 | [`public/_headers`](public/_headers) | The hosting template's security headers |
+| [`public/icons/`](public/icons) | The apps' own marks, as [the blog](https://jnyeholt.dev/)'s project pages show them |
+| [`src/lucide/`](src/lucide) | [Lucide](https://lucide.dev/) icons, under [their license](src/lucide/LICENSE), for apps without a mark |
 | [`wrangler.jsonc`](wrangler.jsonc) | The Worker's configuration: the Worker `jnyeholt-io`, with the custom domain `jnyeholt.io` |
 | [`tests/`](tests) | `site.test.mjs` checks the data, the built pages, the headers and the Worker's configuration. `pages.spec.mjs` checks both pages in Chromium. |
 | [`.github/workflows/`](.github/workflows) | CI and the deploy, and the hosting template's preview workflows |
@@ -38,6 +40,7 @@ An app's entry in [`data/apps.json`](data/apps.json) has:
 
 - `id`: the repository's name, which is also its subdomain;
 - `name`: the app's own name, from its page title or web manifest;
+- `icon`: either `icons/<file>.svg`, the app's mark in [`public/icons/`](public/icons), or `lucide:<name>`, a [Lucide](https://lucide.dev/icons/) icon in [`src/lucide/`](src/lucide). Use the same icon as the app's project page on the blog. If it has none, use the blog's default for its kind, such as `lucide:globe` for a web app;
 - `description`: the repository's one-line description on GitHub;
 - `public`: whether the repository is public;
 - `live`: whether the app is served at its new address;
