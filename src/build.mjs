@@ -26,7 +26,7 @@ const THEME_FILES = [
   "styles/components/card.css",
 ];
 
-const APP_FIELDS = new Set(["id", "name", "icon", "description", "public", "live", "path"]);
+const APP_FIELDS = new Set(["id", "name", "icon", "description", "public", "live", "path", "subdomain"]);
 
 /**
  * Where an app's `icon` points: an SVG mark in public/icons/, served at /icons/<file>, or a Lucide
@@ -43,11 +43,12 @@ export function iconSource(icon) {
 /**
  * Checks the app data and returns it. Throws on the first problem, naming the app.
  * @param {unknown} apps The parsed contents of data/apps.json.
- * @returns {Array<{id: string, name: string, icon: string, description: string, public: boolean, live: boolean, path?: string}>}
+ * @returns {Array<{id: string, name: string, icon: string, description: string, public: boolean, live: boolean, path?: string, subdomain?: string}>}
  */
 export function validateApps(apps) {
   if (!Array.isArray(apps)) throw new Error("data/apps.json must be an array of apps.");
   const ids = new Set();
+  const hosts = new Set();
   for (const app of apps) {
     const where = `data/apps.json, ${app?.id ?? "an app without an id"}`;
     for (const key of Object.keys(app ?? {})) {
@@ -56,11 +57,20 @@ export function validateApps(apps) {
     if (typeof app.id !== "string" || !/^[a-z0-9]+(-[a-z0-9]+)*$/.test(app.id)) {
       throw new Error(`${where}: "id" must be the repository's name in lowercase, such as "icon-builder".`);
     }
-    if (app.id === "mail" || app.id === "www") {
-      throw new Error(`${where}: ${app.id}.${APP_DOMAIN} isn't an app's address.`);
+    if (app.subdomain !== undefined) {
+      if (typeof app.subdomain !== "string" || !/^[a-z0-9]+(-[a-z0-9]+)*$/.test(app.subdomain)) {
+        throw new Error(`${where}: "subdomain" must be a lowercase name, such as "go-by-transit".`);
+      }
+      if (app.subdomain === app.id) throw new Error(`${where}: leave out "subdomain" when it's the same as "id".`);
+    }
+    const host = appHost(app);
+    if (host === `mail.${APP_DOMAIN}` || host === `www.${APP_DOMAIN}`) {
+      throw new Error(`${where}: ${host} isn't an app's address.`);
     }
     if (ids.has(app.id)) throw new Error(`${where}: the id is listed twice.`);
     ids.add(app.id);
+    if (hosts.has(host)) throw new Error(`${where}: another app already uses ${host}.`);
+    hosts.add(host);
     if (typeof app.name !== "string" || app.name.trim() === "") {
       throw new Error(`${where}: "name" must be the app's own name, from its page title or manifest.`);
     }
@@ -97,9 +107,17 @@ export function isShown(app) {
   return app.live || app.public;
 }
 
+/**
+ * The app's host on jnyeholt.io: its id as the subdomain, such as icon-builder.jnyeholt.io, unless
+ * its `subdomain` says otherwise, as Go By Transit's does (corpo ADR 0009).
+ */
+export function appHost(app) {
+  return `${app.subdomain ?? app.id}.${APP_DOMAIN}`;
+}
+
 /** The app's address on jnyeholt.io, such as https://icon-builder.jnyeholt.io/. */
 export function appAddress(app) {
-  return `https://${app.id}.${APP_DOMAIN}${app.path ?? "/"}`;
+  return `https://${appHost(app)}${app.path ?? "/"}`;
 }
 
 /** The app's repository on GitHub. */
@@ -188,7 +206,7 @@ function appIcon(app) {
 
 function liveCard(app) {
   const address = appAddress(app);
-  const shown = `${app.id}.${APP_DOMAIN}${app.path && app.path !== "/" ? app.path : ""}`;
+  const shown = `${appHost(app)}${app.path && app.path !== "/" ? app.path : ""}`;
   return `          <li class="card app" data-app="${escapeHtml(app.id)}" data-status="live">
             <div class="app-heading">
               ${appIcon(app)}

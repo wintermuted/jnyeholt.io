@@ -77,7 +77,7 @@ test("every link on both pages uses https or starts at the root", () => {
   }
 });
 
-test("each live app links to https://<app>.jnyeholt.io/", () => {
+test("each live app links to its jnyeholt.io address", () => {
   const html = read("index.html");
   const live = apps.filter((app) => app.live);
   assert.ok(live.length > 0);
@@ -88,7 +88,7 @@ test("each live app links to https://<app>.jnyeholt.io/", () => {
     assert.deepEqual(others, [], `${app.id} has more than one link`);
     const url = new URL(href);
     assert.equal(url.protocol, "https:", href);
-    assert.equal(url.host, `${app.id}.jnyeholt.io`, href);
+    assert.equal(url.host, `${app.subdomain ?? app.id}.jnyeholt.io`, href);
     assert.equal(url.username + url.password, "", href);
     assert.equal(url.href, href, href);
     assert.match(item, new RegExp(`>${app.name}</a>`));
@@ -96,9 +96,22 @@ test("each live app links to https://<app>.jnyeholt.io/", () => {
   }
   // Every jnyeholt.io subdomain the page links to belongs to a live app.
   for (const href of hrefs(html).filter((link) => /^https:\/\/[^/]+\.jnyeholt\.io\//.test(link))) {
-    const app = apps.find((candidate) => new URL(href).host === `${candidate.id}.jnyeholt.io`);
+    const app = apps.find((candidate) => new URL(href).host === `${candidate.subdomain ?? candidate.id}.jnyeholt.io`);
     assert.ok(app?.live, `${href} isn't a live app's address`);
   }
+});
+
+test("only Go By Transit has its own subdomain, as corpo ADR 0009 decides", () => {
+  assert.deepEqual(
+    apps.filter((app) => app.subdomain !== undefined).map((app) => [app.id, app.subdomain]),
+    [["overworld", "go-by-transit"]],
+  );
+  const marked = apps.map((app) => (app.id === "overworld" ? { ...app, live: true } : app));
+  const page = renderIndex(validateApps(marked), loadCopy());
+  const item = card(page, "overworld");
+  assert.deepEqual(hrefs(item), ["https://go-by-transit.jnyeholt.io/"]);
+  assert.match(item, /<p class="app-address" translate="no">go-by-transit\.jnyeholt\.io<\/p>/);
+  assert.ok(!page.includes("overworld.jnyeholt.io"));
 });
 
 test("marking an app live links it to its address, with its path", () => {
@@ -143,6 +156,15 @@ test("the app data is checked before the page is built", () => {
   assert.throws(() => validateApps([{ ...app, icon: "icons/no-such-icon.svg" }]), /there's no public.icons.no-such-icon\.svg/);
   assert.throws(() => validateApps([{ ...app, icon: "lucide:no-such-icon" }]), /there's no src.lucide.no-such-icon\.svg/);
   assert.throws(() => validateApps([app, app]), /listed twice/);
+  assert.doesNotThrow(() => validateApps([{ ...app, subdomain: "example-app" }]));
+  assert.throws(() => validateApps([{ ...app, subdomain: "mail" }]), /mail\.jnyeholt\.io isn't an app's address/);
+  assert.throws(() => validateApps([{ ...app, subdomain: "www" }]), /isn't an app's address/);
+  assert.throws(() => validateApps([{ ...app, subdomain: "example.com" }]), /"subdomain" must be/);
+  assert.throws(() => validateApps([{ ...app, subdomain: "example" }]), /leave out "subdomain"/);
+  assert.throws(
+    () => validateApps([app, { ...app, id: "other", subdomain: "example" }]),
+    /another app already uses example\.jnyeholt\.io/,
+  );
 });
 
 test("messages escape their text and fill in values and links", () => {
