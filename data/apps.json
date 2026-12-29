@@ -21,7 +21,7 @@
     "icon": "icons/game-of-life.svg",
     "description": "Draw cellular automata patterns, change the rules and share a playable board with a link.",
     "public": true,
-    "live": false
+    "live": true
   },
   {
     "id": "litrpg-cyoa",
@@ -29,7 +29,7 @@
     "icon": "lucide:book-open",
     "description": "Play branching RPG gamebooks in the browser or write your own in Markdown and YAML.",
     "public": true,
-    "live": false
+    "live": true
   },
   {
     "id": "wintermuted-ui",
