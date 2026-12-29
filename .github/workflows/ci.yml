@@ -22,8 +22,10 @@ jobs:
     # A stalled step can't hold the job for GitHub's 6-hour default.
     timeout-minutes: 15
     steps:
+      # The sitemap's dates come from Git, and need the full history.
       - uses: actions/checkout@v4
         with:
+          fetch-depth: 0
           persist-credentials: false
       - uses: actions/setup-node@v4
         with:
@@ -173,7 +175,7 @@ jobs:
       # connection error, such as one before the custom domain's certificate is ready, from ending
       # the job under Actions' `bash -e` instead of trying again. The apex's first deploy attaches
       # its custom domain, so the checks wait longer than an app's.
-      - name: Check the home page, stylesheet, icon and 404 page
+      - name: Check the home page, stylesheet, icon, robots.txt, sitemap and 404 page
         run: |
           check() {
             url="https://jnyeholt.io/$1"
@@ -191,6 +193,8 @@ jobs:
           check "" 200 'property="og:url" content="https://jnyeholt.io/"'
           check styles.css 200 '.app-list {'
           check favicon.svg 200 'viewBox="0 0 128 128"'
+          check robots.txt 200 'Sitemap: https://jnyeholt.io/sitemap.xml'
+          check sitemap.xml 200 '<loc>https://jnyeholt.io/</loc>'
           check no-such-page 404 '<h1>Page not found</h1>'
 
   # One check that sums up the others, for a ruleset to require. List every other job in `needs`;

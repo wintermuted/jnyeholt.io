@@ -84,6 +84,17 @@ test("nothing scrolls sideways at 320 CSS pixels", async ({ page }) => {
   }
 });
 
+test("robots.txt is served as text and the sitemap as XML", async ({ request }) => {
+  for (const [path, type] of [
+    ["/robots.txt", "text/plain"],
+    ["/sitemap.xml", "application/xml"],
+  ]) {
+    const response = await request.get(path);
+    expect(response.status(), path).toBe(200);
+    expect(response.headers()["content-type"].split(";")[0], path).toBe(type);
+  }
+});
+
 test("every response has the template's six headers", async ({ request }) => {
   for (const path of ["/", "/styles.css", "/a/b/no-such-page"]) {
     const headers = (await request.get(path)).headers();

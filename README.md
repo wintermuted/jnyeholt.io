@@ -10,8 +10,9 @@ It's a static page that a Cloudflare Worker serves as static assets, following [
 |---|---|
 | [`data/apps.json`](data/apps.json) | One entry for each app in the hosting Epic, [wintermuted/corpo#407](https://github.com/wintermuted/corpo/issues/407) |
 | [`src/en.json`](src/en.json) | The page's English copy |
-| [`src/build.mjs`](src/build.mjs) | Builds `dist/`: `index.html` and `404.html` from the data and the copy, `styles.css` from [Wintermuted UI](https://github.com/wintermuted/wintermuted-ui)'s theme and [`src/styles.css`](src/styles.css), and everything in `public/` unchanged |
-| [`public/_headers`](public/_headers) | The hosting template's security headers |
+| [`src/build.mjs`](src/build.mjs) | Builds `dist/`: `index.html` and `404.html` from the data and the copy, `styles.css` from [Wintermuted UI](https://github.com/wintermuted/wintermuted-ui)'s theme and [`src/styles.css`](src/styles.css), `robots.txt` and `sitemap.xml`, and everything in `public/` unchanged |
+| [`src/search.mjs`](src/search.mjs) | Writes `robots.txt` and `sitemap.xml`, following corpo's [search standard](https://github.com/wintermuted/corpo/blob/main/search/STANDARD.md) |
+| [`public/_headers`](public/_headers) | The hosting template's security headers, and `noindex` for previews |
 | [`public/icons/`](public/icons) | The apps' own marks, as [the blog](https://jnyeholt.dev/)'s project pages show them |
 | [`src/lucide/`](src/lucide) | [Lucide](https://lucide.dev/) icons, under [their license](src/lucide/LICENSE), for apps without a mark |
 | [`wrangler.jsonc`](wrangler.jsonc) | The Worker's configuration: the Worker `jnyeholt-io`, with the custom domain `jnyeholt.io` |
@@ -56,6 +57,10 @@ When an app has moved, as step 3 of the [hosting runbook](https://github.com/win
 3. Check that its `name` and `description` still match its title or manifest and its repository's description.
 
 `npm test` fails if a live app's link isn't `https://<id>.jnyeholt.io/...`, or its `subdomain`'s, if an app other than overworld has a `subdomain`, or if anything links to the old GitHub Pages address, which Safe Browsing flags ([wintermuted/corpo#403](https://github.com/wintermuted/corpo/issues/403)).
+
+## Search engines
+
+The build lists every page in `sitemap.xml` that has a canonical URL of its own, and leaves out pages marked `noindex`, such as the 404 page. The build fails if a page has neither. Each page's `lastmod` is when Git last recorded a change to the files its content comes from, `PAGE_SOURCES` in [`src/build.mjs`](src/build.mjs). A shallow clone doesn't have those dates, so the build leaves them out there, and CI's `build` job checks out the full history.
 
 ## Deploy
 
