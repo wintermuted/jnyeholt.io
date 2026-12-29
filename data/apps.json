@@ -1,0 +1,59 @@
+[
+  {
+    "id": "icon-builder",
+    "name": "Icon Builder",
+    "description": "Create SVG icons with an AI assistant and generate deterministic PNGs and screenshots for code review.",
+    "public": true,
+    "live": true
+  },
+  {
+    "id": "overworld",
+    "name": "Go By Transit",
+    "description": "Go By Transit helps Portland riders find places and compare bus and MAX trips on one map.",
+    "public": true,
+    "live": false
+  },
+  {
+    "id": "game-of-life",
+    "name": "Game of Life",
+    "description": "Draw cellular automata patterns, change the rules and share a playable board with a link.",
+    "public": true,
+    "live": false
+  },
+  {
+    "id": "litrpg-cyoa",
+    "name": "Lit RPG Adventures",
+    "description": "Play branching RPG gamebooks in the browser or write your own in Markdown and YAML.",
+    "public": true,
+    "live": false
+  },
+  {
+    "id": "wintermuted-ui",
+    "name": "Wintermuted UI",
+    "description": "A framework-independent CSS theme with optional React components, icons, syntax highlighting and diagrams.",
+    "public": true,
+    "live": false,
+    "path": "/showcase/"
+  },
+  {
+    "id": "inventory",
+    "name": "Inventory",
+    "description": "Local-first cooking PWA that checks which recipes you can make with the ingredients and tools you have.",
+    "public": true,
+    "live": false
+  },
+  {
+    "id": "sub-killer",
+    "name": "Sub Killer",
+    "description": "",
+    "public": false,
+    "live": false
+  },
+  {
+    "id": "pixel-art-builder",
+    "name": "Pixel Art Builder",
+    "description": "Standalone editor for small, transparent pixel art, with a Copilot canvas.",
+    "public": true,
+    "live": false
+  }
+]

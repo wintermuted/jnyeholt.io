@@ -1,0 +1,92 @@
+// Checks both pages in a real browser, as the Worker serves them: axe with the WCAG 2.2 AA tags in
+// the light and dark themes, the keyboard, reflow at 320 CSS pixels, the 404 page from a nested
+// path, and the response headers. Run with `npm run test:pages`.
+import AxeBuilder from "@axe-core/playwright";
+import { expect, test } from "@playwright/test";
+
+const tags = ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"];
+
+const pages = [
+  { name: "home page", path: "/", status: 200 },
+  { name: "404 page", path: "/a/b/no-such-page", status: 404 },
+];
+
+for (const colorScheme of ["light", "dark"]) {
+  test.describe(`${colorScheme} theme`, () => {
+    test.use({ colorScheme });
+
+    for (const { name, path, status } of pages) {
+      test(`the ${name} has no axe violations`, async ({ page }) => {
+        const response = await page.goto(path);
+        expect(response?.status()).toBe(status);
+        const { violations, incomplete } = await new AxeBuilder({ page }).withTags(tags).analyze();
+        expect(violations).toEqual([]);
+        // axe can't measure contrast over a gradient or a translucent background and reports it as
+        // incomplete, not as a pass, so every color must stay measurable.
+        expect(incomplete.filter((result) => result.id === "color-contrast")).toEqual([]);
+      });
+    }
+
+    test("the page uses the theme's colors for this setting", async ({ page }) => {
+      await page.goto("/");
+      const background = await page.evaluate(() =>
+        getComputedStyle(document.documentElement).getPropertyValue("--wm-color-bg").trim(),
+      );
+      expect(background).toBe(colorScheme === "dark" ? "#141414" : "#fff");
+    });
+  });
+}
+
+test("the 404 page has its styles and a working link home from a nested path", async ({ page }) => {
+  await page.goto("/a/b/no-such-page");
+  await expect(page.getByRole("heading", { level: 1, name: "Page not found" })).toBeVisible();
+  expect(await page.evaluate(() => document.styleSheets[0]?.cssRules.length ?? 0)).toBeGreaterThan(0);
+  await page.getByRole("link", { name: "Go to the homepage" }).click();
+  await expect(page).toHaveURL("/");
+  await expect(page.getByRole("heading", { level: 1, name: "Wintermuted" })).toBeVisible();
+});
+
+test("Tab reaches every link in page order, with a visible focus indicator", async ({ page }) => {
+  await page.goto("/");
+  const expected = await page.locator("a").evaluateAll((anchors) => anchors.map((anchor) => anchor.href));
+  const reached = [];
+  for (let index = 0; index < expected.length; index += 1) {
+    await page.keyboard.press("Tab");
+    const focused = await page.evaluate(() => {
+      const element = document.activeElement;
+      const style = getComputedStyle(element);
+      return { href: element.href, outline: style.outlineStyle, width: style.outlineWidth };
+    });
+    expect(focused.outline, focused.href).toBe("solid");
+    expect(focused.width, focused.href).toBe("2px");
+    reached.push(focused.href);
+  }
+  expect(reached).toEqual(expected);
+});
+
+test("nothing scrolls sideways at 320 CSS pixels", async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 640 });
+  for (const { path } of pages) {
+    await page.goto(path);
+    const overflow = await page.evaluate(
+      () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
+    );
+    expect(overflow, path).toBeLessThanOrEqual(0);
+  }
+});
+
+test("every response has the template's six headers", async ({ request }) => {
+  for (const path of ["/", "/styles.css", "/a/b/no-such-page"]) {
+    const headers = (await request.get(path)).headers();
+    expect(headers["strict-transport-security"], path).toBe("max-age=31536000");
+    expect(headers["x-content-type-options"], path).toBe("nosniff");
+    expect(headers["referrer-policy"], path).toBe("strict-origin-when-cross-origin");
+    expect(headers["x-frame-options"], path).toBe("SAMEORIGIN");
+    expect(headers["content-security-policy"], path).toBe(
+      "frame-ancestors 'self'; base-uri 'self'; object-src 'none'; form-action 'self'",
+    );
+    expect(headers["permissions-policy"], path).toBe(
+      "camera=(), microphone=(), geolocation=(), payment=(), usb=()",
+    );
+  }
+});
