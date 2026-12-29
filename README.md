@@ -47,7 +47,7 @@ An app's entry in [`data/apps.json`](data/apps.json) has:
 - `path`, optionally: the page to link to, when it isn't `/`, such as wintermuted-ui's `/showcase/`;
 - `subdomain`, optionally: the app's subdomain, when it isn't its `id`. Only overworld has one: Go By Transit is at `go-by-transit.jnyeholt.io`, as corpo's [ADR 0009](https://github.com/wintermuted/corpo/blob/main/docs/adr/0009-serve-go-by-transit-at-go-by-transit-jnyeholt-io.md) decides. Any other app needs an ADR of its own first.
 
-While `live` is `false`, the page lists the app as Moving and links to its repository on GitHub. A private repository that isn't live, such as sub-killer's, isn't listed at all.
+While `live` is `false`, the page lists the app as Moving and links to its repository on GitHub. A private repository that isn't live isn't listed at all.
 
 When an app has moved, as step 3 of the [hosting runbook](https://github.com/wintermuted/corpo/blob/main/hosting/README.md#3-check-the-new-address) checks:
 
