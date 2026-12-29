@@ -1,11 +1,12 @@
 // Checks the built site, the app data and the Worker's configuration. Run with `npm test`.
 import assert from "node:assert/strict";
-import { mkdtempSync, readdirSync, readFileSync, rmSync, statSync } from "node:fs";
+import { mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import { tmpdir } from "node:os";
 import { join, relative, resolve } from "node:path";
 import { after, before, test } from "node:test";
 import { build, darkTokens, loadApps, loadCopy, message, renderIndex, validateApps } from "../src/build.mjs";
+import { indexablePages } from "../src/search.mjs";
 
 const root = resolve(import.meta.dirname, "..");
 const apps = loadApps();
@@ -221,7 +222,7 @@ test("styles.css follows the system's dark setting with the theme's own dark tok
   assert.match(darkTokens(tokens), /--wm-color-bg:/);
 });
 
-test("_headers keeps the template's baseline, with HSTS for this host only", () => {
+test("_headers keeps the template's rules, with HSTS for this host only and noindex on workers.dev", () => {
   const text = read("_headers");
   const rules = text.split(/\r?\n/).filter((line) => line.trim() !== "" && !line.startsWith("#"));
   assert.deepEqual(rules, [
@@ -232,7 +233,56 @@ test("_headers keeps the template's baseline, with HSTS for this host only", () 
     "  X-Frame-Options: SAMEORIGIN",
     "  Content-Security-Policy: frame-ancestors 'self'; base-uri 'self'; object-src 'none'; form-action 'self'",
     "  Permissions-Policy: camera=(), microphone=(), geolocation=(), payment=(), usb=()",
+    "https://:version.:subdomain.workers.dev/*",
+    "  X-Robots-Tag: noindex",
   ]);
+});
+
+test("robots.txt lets every crawler in, with the standard's content signals, and names the sitemap", () => {
+  assert.deepEqual(
+    read("robots.txt").split("\n").filter((line) => line !== ""),
+    [
+      "User-agent: *",
+      "Content-Signal: search=yes, ai-input=yes",
+      "Allow: /",
+      "Sitemap: https://jnyeholt.io/sitemap.xml",
+    ],
+  );
+});
+
+test("the sitemap lists the homepage and nothing else, with the date it last changed", () => {
+  const xml = read("sitemap.xml");
+  assert.match(xml, /^<\?xml version="1\.0" encoding="UTF-8"\?>\n<urlset xmlns="http:\/\/www\.sitemaps\.org\/schemas\/sitemap\/0\.9">/);
+  assert.deepEqual(
+    [...xml.matchAll(/<loc>(.*?)<\/loc>/g)].map((match) => match[1]),
+    ["https://jnyeholt.io/"],
+  );
+  // A shallow clone leaves the date out. In CI, that means the build job's checkout lost its fetch-depth.
+  const [, lastmod] = xml.match(/<lastmod>(\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d(?:Z|[+-]\d\d:\d\d))<\/lastmod>/) ?? [];
+  assert.ok(lastmod, "the sitemap needs a lastmod, which takes the full Git history");
+  assert.ok(Date.parse(lastmod) <= Date.now(), lastmod);
+});
+
+test("the sitemap leaves out noindex pages and copies, and a page must say which it is", () => {
+  const site = mkdtempSync(join(tmpdir(), "jnyeholt-io-pages-"));
+  const page = (file, head) => writeFileSync(join(site, file), `<!doctype html><head>${head}</head>`);
+  const canonical = (url) => `<link rel="canonical" href="${url}" />`;
+  try {
+    mkdirSync(join(site, "docs"));
+    page("index.html", canonical("https://jnyeholt.io/"));
+    page("about.html", canonical("https://jnyeholt.io/about"));
+    page("docs/index.html", canonical("https://jnyeholt.io/docs/"));
+    page("copy.html", canonical("https://jnyeholt.io/about"));
+    page("404.html", '<meta name="robots" content="noindex" />');
+    assert.deepEqual(
+      indexablePages(site, "https://jnyeholt.io/").map(({ url }) => url),
+      ["https://jnyeholt.io/about", "https://jnyeholt.io/docs/", "https://jnyeholt.io/"],
+    );
+    page("new.html", "");
+    assert.throws(() => indexablePages(site, "https://jnyeholt.io/"), /new\.html needs a canonical URL, or noindex/);
+  } finally {
+    rmSync(site, { recursive: true, force: true });
+  }
 });
 
 test("wrangler.jsonc serves dist from the jnyeholt-io Worker at the apex only", () => {

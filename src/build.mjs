@@ -1,9 +1,11 @@
 // Builds the homepage into dist/: index.html and 404.html from the app data and the English copy,
-// styles.css from Wintermuted UI's theme and src/styles.css, and everything in public/ unchanged.
+// styles.css from Wintermuted UI's theme and src/styles.css, robots.txt and sitemap.xml for crawlers,
+// and everything in public/ unchanged.
 // The page needs no JavaScript. Run it with `npm run build`.
 import { cpSync, existsSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import { join, relative, resolve } from "node:path";
+import { indexablePages, lastChange, renderRobots, renderSitemap } from "./search.mjs";
 
 const root = resolve(import.meta.dirname, "..");
 const require = createRequire(join(root, "package.json"));
@@ -25,6 +27,11 @@ const THEME_FILES = [
   "styles/components/badge.css",
   "styles/components/card.css",
 ];
+
+/** The files each indexable page's content comes from. The newest change to one is the page's lastmod. */
+const PAGE_SOURCES = {
+  "index.html": ["data/apps.json", "src/en.json", "src/build.mjs"],
+};
 
 const APP_FIELDS = new Set(["id", "name", "icon", "description", "public", "live", "path", "subdomain"]);
 
@@ -329,6 +336,12 @@ export function build({ outDir = join(root, "dist"), siteUrl = process.env.SITE_
   writeFileSync(join(outDir, "index.html"), renderIndex(apps, copy, siteUrl));
   writeFileSync(join(outDir, "404.html"), render404(copy));
   writeFileSync(join(outDir, "styles.css"), renderStyles());
+  writeFileSync(join(outDir, "robots.txt"), renderRobots(siteUrl));
+  const pages = indexablePages(outDir, siteUrl).map(({ file, url }) => {
+    if (!PAGE_SOURCES[file]) throw new Error(`Add ${file} to PAGE_SOURCES, so the sitemap can say when it changed.`);
+    return { url, lastmod: lastChange(PAGE_SOURCES[file]) };
+  });
+  writeFileSync(join(outDir, "sitemap.xml"), renderSitemap(pages));
   return outDir;
 }
 
