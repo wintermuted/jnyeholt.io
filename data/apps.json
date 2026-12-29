@@ -13,7 +13,8 @@
     "icon": "icons/overworld.svg",
     "description": "Go By Transit helps Portland riders find places and compare bus and MAX trips on one map.",
     "public": true,
-    "live": false
+    "live": false,
+    "subdomain": "go-by-transit"
   },
   {
     "id": "game-of-life",

@@ -38,23 +38,24 @@ After any dependency change, run `npm run lockfile:normalize`, so every package 
 
 An app's entry in [`data/apps.json`](data/apps.json) has:
 
-- `id`: the repository's name, which is also its subdomain;
+- `id`: the repository's name, which is also its subdomain unless `subdomain` says otherwise;
 - `name`: the app's own name, from its page title or web manifest;
 - `icon`: either `icons/<file>.svg`, the app's mark in [`public/icons/`](public/icons), or `lucide:<name>`, a [Lucide](https://lucide.dev/icons/) icon in [`src/lucide/`](src/lucide). Use the same icon as the app's project page on the blog. If it has none, use the blog's default for its kind, such as `lucide:globe` for a web app;
 - `description`: the repository's one-line description on GitHub;
 - `public`: whether the repository is public;
 - `live`: whether the app is served at its new address;
-- `path`, optionally: the page to link to, when it isn't `/`, such as wintermuted-ui's `/showcase/`.
+- `path`, optionally: the page to link to, when it isn't `/`, such as wintermuted-ui's `/showcase/`;
+- `subdomain`, optionally: the app's subdomain, when it isn't its `id`. Only overworld has one: Go By Transit is at `go-by-transit.jnyeholt.io`, as corpo's [ADR 0009](https://github.com/wintermuted/corpo/blob/main/docs/adr/0009-serve-go-by-transit-at-go-by-transit-jnyeholt-io.md) decides. Any other app needs an ADR of its own first.
 
 While `live` is `false`, the page lists the app as Moving and links to its repository on GitHub. A private repository that isn't live, such as sub-killer's, isn't listed at all.
 
 When an app has moved, as step 3 of the [hosting runbook](https://github.com/wintermuted/corpo/blob/main/hosting/README.md#3-check-the-new-address) checks:
 
-1. Check that `https://<id>.jnyeholt.io/`, plus its `path`, returns 200 with the app's own content, not only a status, for example with `curl -sL https://<id>.jnyeholt.io/ | grep '<title>'`.
+1. Check that `https://<id>.jnyeholt.io/`, or `https://<subdomain>.jnyeholt.io/` if it has a `subdomain`, plus its `path`, returns 200 with the app's own content, not only a status, for example with `curl -sL https://<id>.jnyeholt.io/ | grep '<title>'`.
 2. In a pull request, set its `live` to `true`. If its repository is private, also fill in its `description` from the repository's description on GitHub; the build fails without one.
 3. Check that its `name` and `description` still match its title or manifest and its repository's description.
 
-`npm test` fails if a live app's link isn't `https://<id>.jnyeholt.io/...`, or if anything links to the old GitHub Pages address, which Safe Browsing flags ([wintermuted/corpo#403](https://github.com/wintermuted/corpo/issues/403)).
+`npm test` fails if a live app's link isn't `https://<id>.jnyeholt.io/...`, or its `subdomain`'s, if an app other than overworld has a `subdomain`, or if anything links to the old GitHub Pages address, which Safe Browsing flags ([wintermuted/corpo#403](https://github.com/wintermuted/corpo/issues/403)).
 
 ## Deploy
 
