@@ -53,9 +53,9 @@
     "id": "sub-killer",
     "name": "Sub Killer",
     "icon": "lucide:globe",
-    "description": "",
+    "description": "Find the subscriptions in your bank or card CSV exports and see what they cost. Data stays in your browser.",
     "public": false,
-    "live": false
+    "live": true
   },
   {
     "id": "pixel-art-builder",

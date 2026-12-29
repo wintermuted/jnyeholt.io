@@ -133,14 +133,16 @@ test("each public app that hasn't moved links to its repository and says it's mo
   assert.match(html, /Apps marked Moving are on their way/);
 });
 
-test("a private app without a live address is left out", () => {
+test("a private app is listed only once it's live, and never links to its repository", () => {
   const html = read("index.html");
-  const hidden = apps.filter((app) => !app.public && !app.live);
-  assert.ok(hidden.some((app) => app.id === "sub-killer"));
-  for (const app of hidden) {
-    assert.equal(card(html, app.id), undefined, app.id);
-    assert.ok(!html.includes(app.id) && !html.includes(app.name), app.id);
+  const hidden = apps.map((app) => (app.id === "sub-killer" ? { ...app, live: false } : app));
+  const page = renderIndex(validateApps(hidden), loadCopy());
+  for (const app of apps.filter((candidate) => !candidate.public)) {
+    assert.ok(!html.includes(`github.com/wintermuted/${app.id}`), app.id);
+    assert.equal(Boolean(card(html, app.id)), app.live, app.id);
+    assert.equal(card(page, app.id), app.id === "sub-killer" ? undefined : card(html, app.id), app.id);
   }
+  assert.ok(!page.includes("sub-killer") && !page.includes("Sub Killer"));
 });
 
 test("the app data is checked before the page is built", () => {
