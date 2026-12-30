@@ -55,7 +55,7 @@
     "icon": "lucide:globe",
     "description": "Find the subscriptions in your bank or card CSV exports and see what they cost. Data stays in your browser.",
     "public": false,
-    "live": true
+    "live": false
   },
   {
     "id": "pixel-art-builder",

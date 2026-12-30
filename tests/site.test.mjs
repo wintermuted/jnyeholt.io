@@ -5,7 +5,7 @@ import { createRequire } from "node:module";
 import { tmpdir } from "node:os";
 import { join, relative, resolve } from "node:path";
 import { after, before, test } from "node:test";
-import { build, darkTokens, loadApps, loadCopy, message, renderIndex, validateApps } from "../src/build.mjs";
+import { build, darkTokens, loadApps, loadCopy, message, publishedApps, renderIndex, validateApps } from "../src/build.mjs";
 import { indexablePages } from "../src/search.mjs";
 
 const root = resolve(import.meta.dirname, "..");
@@ -24,6 +24,9 @@ const links = (html) => [...html.matchAll(/\s(?:href|src)="([^"]*)"/g)].map((mat
 
 /** Every href in some HTML: the links, without images and stylesheets' sources. */
 const hrefs = (html) => [...html.matchAll(/<a\s[^>]*href="([^"]*)"/g)].map((match) => match[1].replaceAll("&amp;", "&"));
+
+/** The app data with Sub Killer, the only private app, marked live or not. */
+const withSubKiller = (live) => apps.map((app) => (app.id === "sub-killer" ? { ...app, live } : app));
 
 /** The <li> that index.html renders for an app, or undefined. */
 function card(html, id) {
@@ -111,7 +114,6 @@ test("only Go By Transit has its own subdomain, as corpo ADR 0009 decides", () =
   const page = renderIndex(validateApps(marked), loadCopy());
   const item = card(page, "overworld");
   assert.deepEqual(hrefs(item), ["https://go-by-transit.jnyeholt.io/"]);
-  assert.match(item, /<p class="app-address" translate="no">go-by-transit\.jnyeholt\.io<\/p>/);
   assert.ok(!page.includes("overworld.jnyeholt.io"));
 });
 
@@ -132,21 +134,36 @@ test("a public app that hasn't moved links to its repository and says it's movin
   assert.match(page, /Apps marked Moving are on their way/);
 });
 
-test("once every app has moved, the page has no Moving badge or note", () => {
-  assert.ok(apps.every((app) => app.live));
+test("once every public app has moved, the page has no Moving badge or note", () => {
+  assert.ok(apps.every((app) => app.live || !app.public));
   assert.doesNotMatch(read("index.html"), /Moving/);
 });
 
 test("a private app is listed only once it's live, and never links to its repository", () => {
-  const html = read("index.html");
-  const hidden = apps.map((app) => (app.id === "sub-killer" ? { ...app, live: false } : app));
-  const page = renderIndex(validateApps(hidden), loadCopy());
-  for (const app of apps.filter((candidate) => !candidate.public)) {
-    assert.ok(!html.includes(`github.com/wintermuted/${app.id}`), app.id);
-    assert.equal(Boolean(card(html, app.id)), app.live, app.id);
-    assert.equal(card(page, app.id), app.id === "sub-killer" ? undefined : card(html, app.id), app.id);
+  const page = (live) => renderIndex(validateApps(withSubKiller(live)), loadCopy());
+  assert.doesNotMatch(page(false), /sub-killer|Sub Killer/);
+  assert.deepEqual(hrefs(card(page(true), "sub-killer")), ["https://sub-killer.jnyeholt.io/"]);
+  assert.ok(!page(true).includes("github.com/wintermuted/sub-killer"));
+});
+
+test("apps.json and both pages' switchers list every live app, and no other", () => {
+  const live = apps.filter((app) => app.live);
+  const published = JSON.parse(read("apps.json"));
+  assert.deepEqual(published.map((app) => app.id), live.map((app) => app.id));
+  assert.equal(published.find((app) => app.id === "overworld").url, "https://go-by-transit.jnyeholt.io/");
+  for (const file of ["index.html", "404.html"]) {
+    const switcher = read(file).match(/<nav class="app-switcher"[\s\S]*?<\/nav>/)[0];
+    assert.deepEqual(hrefs(switcher), published.map((app) => app.url), file);
+    assert.equal(switcher.match(/class="app-icon/g).length, live.length, file);
   }
-  assert.ok(!page.includes("sub-killer") && !page.includes("Sub Killer"));
+  assert.ok(!publishedApps(withSubKiller(false)).some((app) => app.id === "sub-killer"));
+  // Sub Killer's icon is a Lucide one, whose currentColor an image can't inherit.
+  for (const { id, icon } of publishedApps(withSubKiller(true))) {
+    const [, data] = /^data:image\/svg\+xml;base64,([A-Za-z0-9+/]+=*)$/.exec(icon);
+    const svg = Buffer.from(data, "base64").toString();
+    assert.match(svg, /^<svg[\s\S]*<\/svg>$/, id);
+    assert.doesNotMatch(svg, /currentColor/, id);
+  }
 });
 
 test("the app data is checked before the page is built", () => {
@@ -188,7 +205,7 @@ test("each listed app shows its icon, as the blog's project list does", () => {
   for (const app of apps.filter((candidate) => candidate.public || candidate.live)) {
     const item = card(html, app.id);
     if (app.icon.startsWith("icons/")) {
-      assert.match(item, new RegExp(`<img class="app-icon" src="/${app.icon}" alt="" width="48" height="48"`), app.id);
+      assert.match(item, new RegExp(`<img class="app-icon" src="/${app.icon}" alt="" width="96" height="96"`), app.id);
       assert.deepEqual(readFileSync(join(dist, app.icon)), readFileSync(join(root, "public", app.icon)), app.id);
     } else {
       assert.match(item, /<span class="app-icon app-icon-symbol"><svg aria-hidden="true" focusable="false" /, app.id);
@@ -198,7 +215,7 @@ test("each listed app shows its icon, as the blog's project list does", () => {
 });
 
 test("the icons have no scripts or outside references", () => {
-  const files = [...filesIn(join(root, "public")), ...filesIn(join(root, "src", "lucide"))].filter((file) => file.endsWith(".svg"));
+  const files = [...filesIn(join(root, "public")), ...filesIn(join(root, "src", "lucide")), ...filesIn(join(root, "src", "octicons"))].filter((file) => file.endsWith(".svg"));
   assert.ok(files.length > 0);
   for (const file of files) {
     assert.doesNotMatch(readFileSync(file, "utf8"), /<script|<foreignObject|\bon\w+=|href=|url\((?!#)|@import/i, relative(root, file));
@@ -228,7 +245,7 @@ test("styles.css follows the system's dark setting with the theme's own dark tok
   assert.match(darkTokens(tokens), /--wm-color-bg:/);
 });
 
-test("_headers keeps the template's rules, with HSTS for this host only and noindex on workers.dev", () => {
+test("_headers keeps the template's rules, with HSTS for this host only, and lets any origin read apps.json", () => {
   const text = read("_headers");
   const rules = text.split(/\r?\n/).filter((line) => line.trim() !== "" && !line.startsWith("#"));
   assert.deepEqual(rules, [
@@ -239,6 +256,8 @@ test("_headers keeps the template's rules, with HSTS for this host only and noin
     "  X-Frame-Options: SAMEORIGIN",
     "  Content-Security-Policy: frame-ancestors 'self'; base-uri 'self'; object-src 'none'; form-action 'self'",
     "  Permissions-Policy: camera=(), microphone=(), geolocation=(), payment=(), usb=()",
+    "/apps.json",
+    "  Access-Control-Allow-Origin: *",
     "https://:version.:subdomain.workers.dev/*",
     "  X-Robots-Tag: noindex",
   ]);

@@ -6,9 +6,9 @@
   color-scheme: light dark;
 }
 
-/* Solid colors instead of the theme's background gradient and translucent cards. axe can't
-   measure contrast over a gradient or a backdrop filter, so it reported every text color as
-   incomplete; tests/pages.spec.mjs fails if it can't measure one again. */
+/* A solid color instead of the theme's background gradient. axe can't measure contrast over a
+   gradient, so it reported every text color as incomplete; tests/pages.spec.mjs fails if it can't
+   measure one again. */
 body {
   background: var(--wm-color-bg);
 }
@@ -34,8 +34,9 @@ main,
   text-decoration: none;
 }
 
+/* The mark, the blog's, has a margin of an eighth of its size, so this lines it up with the page. */
 .site-brand img {
-  border-radius: var(--wm-radius-base);
+  margin: -0.3125rem;
 }
 
 main {
@@ -44,60 +45,81 @@ main {
   padding-block: clamp(2.5rem, 8vw, 5rem);
 }
 
-.intro {
-  display: grid;
-  gap: var(--wm-space-4);
-  max-inline-size: 40rem;
-}
-
-.lede {
-  color: var(--wm-color-text);
-  font-size: 1.25rem;
-}
-
 .apps {
   display: grid;
   gap: var(--wm-space-4);
 }
 
+/* The theme's h2 look, for a page title that's only the list's heading. */
+.apps h1 {
+  font-size: 0.76rem;
+  font-weight: 500;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+/* The theme's h3 look: its h2 is small and uppercase. */
+.app-name {
+  font-size: 1.05rem;
+  letter-spacing: -0.01em;
+  text-transform: none;
+}
+
 .app-list {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(min(100%, 17rem), 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 13rem), 1fr));
   gap: var(--wm-space-4);
   margin: 0;
+  margin-block-start: var(--wm-space-4);
   padding: 0;
   list-style: none;
 }
 
-.app {
-  display: flex;
-  flex-direction: column;
-  gap: var(--wm-space-3);
-  padding: var(--wm-space-5);
-  background: var(--wm-color-surface-solid);
-  backdrop-filter: none;
-}
-
+.app,
 .app-heading {
   display: flex;
+  flex-direction: column;
   align-items: center;
   gap: var(--wm-space-3);
+  text-align: center;
 }
 
-/* The name and its Moving badge, which wraps under the name rather than under the icon. */
+.app {
+  position: relative;
+  padding: var(--wm-space-4);
+  border-radius: var(--wm-radius-base);
+}
+
+/* The theme's own grays barely show against its dark background. */
+.app:hover {
+  background: color-mix(in srgb, var(--wm-color-text) 12%, var(--wm-color-bg));
+}
+
+.app-name a {
+  border: 0;
+  text-decoration: none;
+}
+
+/* A live app's link covers its whole item. */
+.app-name a::after {
+  position: absolute;
+  inset: 0;
+  content: "";
+}
+
+/* The name and its Moving badge, which wraps under the name. */
 .app-title {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
+  justify-content: center;
   gap: var(--wm-space-2);
-  min-inline-size: 0;
 }
 
-/* Each app's icon, at the size the blog's project list shows it. */
 .app-icon {
   flex: none;
-  inline-size: 3rem;
-  block-size: 3rem;
+  inline-size: 6rem;
+  block-size: 6rem;
   object-fit: contain;
 }
 
@@ -106,24 +128,17 @@ main {
   display: grid;
   place-items: center;
   border: 1px solid var(--wm-color-border-strong);
-  border-radius: 0.75rem;
+  border-radius: 1.5rem;
   color: var(--wm-color-text-secondary);
 }
 
 .app-icon-symbol svg {
-  inline-size: 1.5rem;
-  block-size: 1.5rem;
+  inline-size: 3rem;
+  block-size: 3rem;
 }
 
-.app-address,
 .app-link {
-  margin-block-start: auto;
   font-size: var(--wm-text-sm);
-}
-
-.app-address {
-  color: var(--wm-color-text-muted);
-  overflow-wrap: anywhere;
 }
 
 .not-found {
@@ -138,6 +153,115 @@ a:focus-visible {
 }
 
 .site-footer {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--wm-space-3) var(--wm-space-5);
   padding-block-end: var(--wm-space-6);
   font-size: var(--wm-text-sm);
+}
+
+.source-link {
+  display: grid;
+  place-items: center;
+  inline-size: 2.25rem;
+  block-size: 2.25rem;
+  border: 1px solid var(--wm-color-border-strong);
+  border-radius: var(--wm-radius-base);
+  background: var(--wm-color-surface-solid);
+  color: var(--wm-color-text);
+}
+
+.source-link:focus-visible {
+  border-radius: var(--wm-radius-base);
+}
+
+.source-link svg {
+  inline-size: 1.125rem;
+  block-size: 1.125rem;
+  fill: currentColor;
+}
+
+.app-switcher-button {
+  min-block-size: 2.25rem;
+  padding: var(--wm-space-1) var(--wm-space-3);
+  border: 1px solid var(--wm-color-border-strong);
+  border-radius: var(--wm-radius-base);
+  background: var(--wm-color-surface-solid);
+  color: var(--wm-color-text);
+  font: inherit;
+  cursor: pointer;
+  anchor-name: --app-switcher;
+}
+
+.app-switcher-button::after {
+  content: "\25B4" / "";
+  margin-inline-start: var(--wm-space-2);
+}
+
+.app-switcher-button:focus-visible,
+.app-switcher a:focus-visible {
+  outline: 2px solid var(--wm-color-accent);
+  outline-offset: 2px;
+}
+
+/* Without anchor positioning, the list opens in the window's bottom corner, above the footer. */
+.app-switcher {
+  position: fixed;
+  inset: auto;
+  inset-block-end: 5rem;
+  inset-inline-start: var(--wm-space-6);
+  min-inline-size: 14rem;
+  max-inline-size: calc(100vw - 2 * var(--wm-space-6));
+  max-block-size: calc(100vh - 7rem);
+  margin: 0;
+  padding: var(--wm-space-2);
+  overflow-y: auto;
+  border: 1px solid var(--wm-color-border-strong);
+  border-radius: var(--wm-radius-base);
+  background: var(--wm-color-surface-solid);
+  color: var(--wm-color-text);
+}
+
+@supports (position-area: block-start span-inline-end) {
+  .app-switcher {
+    inset: auto;
+    position-anchor: --app-switcher;
+    position-area: block-start span-inline-end;
+    max-block-size: calc(100% - var(--wm-space-2));
+    margin-block-end: var(--wm-space-2);
+  }
+}
+
+.app-switcher ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.app-switcher a {
+  display: flex;
+  align-items: center;
+  gap: var(--wm-space-3);
+  padding: var(--wm-space-2) var(--wm-space-3);
+  border-radius: var(--wm-radius-xs);
+  text-decoration: none;
+}
+
+.app-switcher a:hover {
+  background: var(--wm-color-surface-strong);
+}
+
+.app-switcher .app-icon {
+  inline-size: 1.5rem;
+  block-size: 1.5rem;
+}
+
+.app-switcher .app-icon-symbol {
+  border-radius: var(--wm-radius-xs);
+}
+
+.app-switcher .app-icon-symbol svg {
+  inline-size: 1rem;
+  block-size: 1rem;
 }

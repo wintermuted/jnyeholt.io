@@ -43,12 +43,12 @@ test("the 404 page has its styles and a working link home from a nested path", a
   expect(await page.evaluate(() => document.styleSheets[0]?.cssRules.length ?? 0)).toBeGreaterThan(0);
   await page.getByRole("link", { name: "Go to the homepage" }).click();
   await expect(page).toHaveURL("/");
-  await expect(page.getByRole("heading", { level: 1, name: "Wintermuted" })).toBeVisible();
+  await expect(page.getByRole("heading", { level: 1, name: "Apps" })).toBeVisible();
 });
 
 test("Tab reaches every link in page order, with a visible focus indicator", async ({ page }) => {
   await page.goto("/");
-  const expected = await page.locator("a").evaluateAll((anchors) => anchors.map((anchor) => anchor.href));
+  const expected = await page.locator("a:visible, button").evaluateAll((anchors) => anchors.map((anchor) => anchor.href));
   const reached = [];
   for (let index = 0; index < expected.length; index += 1) {
     await page.keyboard.press("Tab");
@@ -62,6 +62,54 @@ test("Tab reaches every link in page order, with a visible focus indicator", asy
     reached.push(focused.href);
   }
   expect(reached).toEqual(expected);
+});
+
+test("the footer's Apps button opens the list above it, and Escape closes it", async ({ page }) => {
+  const { length } = await (await page.request.get("/apps.json")).json();
+  for (const viewport of [{ width: 1280, height: 720 }, { width: 320, height: 640 }]) {
+    await page.setViewportSize(viewport);
+    for (const { path } of pages) {
+      await page.goto(path);
+      const button = page.getByRole("button", { name: "Apps" });
+      const list = page.getByRole("navigation", { name: "Apps" });
+      await expect(list).toBeHidden();
+      await button.focus();
+      await page.keyboard.press("Enter");
+      await expect(list.getByRole("link")).toHaveCount(length);
+      const [buttonBox, listBox] = [await button.boundingBox(), await list.boundingBox()];
+      expect(listBox.y).toBeGreaterThanOrEqual(0);
+      expect(listBox.y + listBox.height).toBeLessThanOrEqual(buttonBox.y);
+      expect(listBox.x).toBeGreaterThanOrEqual(0);
+      expect(listBox.x + listBox.width).toBeLessThanOrEqual(viewport.width);
+      const { violations } = await new AxeBuilder({ page }).withTags(tags).analyze();
+      expect(violations).toEqual([]);
+      await page.keyboard.press("Tab");
+      await expect(list.getByRole("link").first()).toBeFocused();
+      await page.keyboard.press("Escape");
+      await expect(list).toBeHidden();
+      await expect(button).toBeFocused();
+    }
+  }
+});
+
+test("an app's whole item opens it and is highlighted under the pointer", async ({ page }) => {
+  await page.goto("/");
+  const item = page.locator('[data-app="icon-builder"]');
+  const background = () => item.evaluate((element) => getComputedStyle(element).backgroundColor);
+  const before = await background();
+  await item.hover();
+  expect(await background()).not.toBe(before);
+  const target = await item.locator("img").evaluate((element) => {
+    const { x, y, width, height } = element.getBoundingClientRect();
+    return document.elementFromPoint(x + width / 2, y + height / 2).closest("a")?.href;
+  });
+  expect(target).toBe("https://icon-builder.jnyeholt.io/");
+});
+
+test("another origin may read apps.json", async ({ request }) => {
+  const response = await request.get("/apps.json");
+  expect(response.headers()["access-control-allow-origin"]).toBe("*");
+  expect(response.headers()["content-type"]).toContain("application/json");
 });
 
 test("every image on the home page loads", async ({ page }) => {
