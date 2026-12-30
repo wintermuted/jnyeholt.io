@@ -29,7 +29,10 @@ npm run build       # writes dist/
 npm test            # the data, the built pages, the headers and wrangler.jsonc
 npm run test:pages  # builds dist/, then runs axe and the page checks in Chromium against `wrangler dev`
 npx wrangler dev    # serves dist/ at http://localhost:8787 the way the Worker does
+npm run dev         # builds dist/, then serves it the same way on a free port
 ```
+
+In the GitHub Copilot app, [`.github/github-app.yml`](.github/github-app.yml) runs `npm ci` when a session starts and adds a **Run** button for `npm run dev`. Both use [Volta](https://volta.sh/) to get Node 26. The free port keeps sessions from colliding, and keeps `npm run test:pages`, which reuses any server on 8787, from testing another session's site.
 
 `npm run test:pages` needs Chromium for the lockfile's Playwright version (`npx playwright install chromium`). CI runs it in the matching Playwright image.
 
