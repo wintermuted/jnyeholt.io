@@ -12,7 +12,7 @@
   },
   "footer": {
     "apps": "Apps",
-    "source": "<repository>This page on GitHub</repository>",
+    "source": "This page on GitHub",
     "report": "<issues>Report a problem with this page</issues>"
   },
   "notFound": {

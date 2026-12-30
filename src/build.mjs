@@ -225,7 +225,7 @@ ${head}
 ${main}
     <footer class="site-footer">
       ${appSwitcher(apps, copy)}
-      <p>${message(copy.footer.source, { tags: { repository: link(REPOSITORY) } })}</p>
+      <a class="source-link" href="${escapeHtml(REPOSITORY)}" aria-label="${escapeHtml(copy.footer.source)}">${inlineIcon(join(root, "src", "octicons", "mark-github.svg"))}</a>
       <p>${message(copy.footer.report, { tags: { issues: link(ISSUES) } })}</p>
     </footer>
   </body>
@@ -254,16 +254,7 @@ function inlineIcon(file) {
     .replace(/\s*\n\s*/g, " ");
 }
 
-/** An icon button that links to the app's repository, or nothing for an app whose repository is private. */
-function repositoryButton(app, copy) {
-  if (!app.public) return "";
-  const label = message(copy.apps.onGitHub, { values: { name: escapeHtml(app.name) } });
-  const mark = inlineIcon(join(root, "src", "octicons", "mark-github.svg"));
-  return `            <a class="app-repository" href="${escapeHtml(repositoryAddress(app))}" aria-label="${label}">${mark}</a>
-`;
-}
-
-function liveCard(app, copy) {
+function liveCard(app) {
   const address = appAddress(app);
   return `          <li class="app" data-app="${escapeHtml(app.id)}" data-status="live">
             <div class="app-heading">
@@ -272,7 +263,7 @@ function liveCard(app, copy) {
                 <h2 class="app-name"><a href="${escapeHtml(address)}" translate="no">${escapeHtml(app.name)}</a></h2>
               </div>
             </div>
-${repositoryButton(app, copy)}          </li>`;
+          </li>`;
 }
 
 function movingCard(app, copy) {
@@ -294,7 +285,7 @@ export function renderIndex(apps, copy, siteUrl = SITE_URL) {
   const shown = apps.filter(isShown);
   const live = shown.filter((app) => app.live);
   const moving = shown.filter((app) => !app.live);
-  const cards = [...live.map((app) => liveCard(app, copy)), ...moving.map((app) => movingCard(app, copy))].join("\n");
+  const cards = [...live.map(liveCard), ...moving.map((app) => movingCard(app, copy))].join("\n");
   const movingNote = moving.length > 0 ? `\n        <p>${escapeHtml(copy.apps.movingNote)}</p>` : "";
   const head = [
     `<meta name="description" content="${escapeHtml(copy.site.description)}" />`,

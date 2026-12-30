@@ -92,20 +92,18 @@ test("the footer's Apps button opens the list above it, and Escape closes it", a
   }
 });
 
-test("an app's whole item opens it and is highlighted under the pointer, except its GitHub button", async ({ page }) => {
+test("an app's whole item opens it and is highlighted under the pointer", async ({ page }) => {
   await page.goto("/");
   const item = page.locator('[data-app="icon-builder"]');
   const background = () => item.evaluate((element) => getComputedStyle(element).backgroundColor);
-  const linkAt = (locator) =>
-    locator.evaluate((element) => {
-      const { x, y, width, height } = element.getBoundingClientRect();
-      return document.elementFromPoint(x + width / 2, y + height / 2).closest("a")?.href;
-    });
   const before = await background();
   await item.hover();
   expect(await background()).not.toBe(before);
-  expect(await linkAt(item.locator("img"))).toBe("https://icon-builder.jnyeholt.io/");
-  expect(await linkAt(item.getByRole("link", { name: "Icon Builder on GitHub" }))).toBe("https://github.com/wintermuted/icon-builder");
+  const target = await item.locator("img").evaluate((element) => {
+    const { x, y, width, height } = element.getBoundingClientRect();
+    return document.elementFromPoint(x + width / 2, y + height / 2).closest("a")?.href;
+  });
+  expect(target).toBe("https://icon-builder.jnyeholt.io/");
 });
 
 test("another origin may read apps.json", async ({ request }) => {

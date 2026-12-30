@@ -100,7 +100,7 @@ main {
   text-decoration: none;
 }
 
-/* A live app's link covers its whole item, under its repository button. */
+/* A live app's link covers its whole item. */
 .app-name a::after {
   position: absolute;
   inset: 0;
@@ -140,27 +140,6 @@ main {
 .app-link {
   font-size: var(--wm-text-sm);
 }
-.app-repository {
-  position: relative;
-  display: grid;
-  flex: none;
-  place-items: center;
-  inline-size: 2.25rem;
-  block-size: 2.25rem;
-  border: 1px solid var(--wm-color-border-strong);
-  border-radius: var(--wm-radius-base);
-  color: var(--wm-color-text);
-}
-
-.app-repository:hover {
-  background: var(--wm-color-bg);
-}
-
-.app-repository svg {
-  inline-size: 1.125rem;
-  block-size: 1.125rem;
-  fill: currentColor;
-}
 
 .not-found {
   justify-items: start;
@@ -180,6 +159,27 @@ a:focus-visible {
   gap: var(--wm-space-3) var(--wm-space-5);
   padding-block-end: var(--wm-space-6);
   font-size: var(--wm-text-sm);
+}
+
+.source-link {
+  display: grid;
+  place-items: center;
+  inline-size: 2.25rem;
+  block-size: 2.25rem;
+  border: 1px solid var(--wm-color-border-strong);
+  border-radius: var(--wm-radius-base);
+  background: var(--wm-color-surface-solid);
+  color: var(--wm-color-text);
+}
+
+.source-link:focus-visible {
+  border-radius: var(--wm-radius-base);
+}
+
+.source-link svg {
+  inline-size: 1.125rem;
+  block-size: 1.125rem;
+  fill: currentColor;
 }
 
 .app-switcher-button {

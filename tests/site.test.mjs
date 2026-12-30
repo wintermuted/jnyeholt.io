@@ -25,6 +25,9 @@ const links = (html) => [...html.matchAll(/\s(?:href|src)="([^"]*)"/g)].map((mat
 /** Every href in some HTML: the links, without images and stylesheets' sources. */
 const hrefs = (html) => [...html.matchAll(/<a\s[^>]*href="([^"]*)"/g)].map((match) => match[1].replaceAll("&amp;", "&"));
 
+/** The app data with Sub Killer, the only private app, marked live or not. */
+const withSubKiller = (live) => apps.map((app) => (app.id === "sub-killer" ? { ...app, live } : app));
+
 /** The <li> that index.html renders for an app, or undefined. */
 function card(html, id) {
   return html.match(new RegExp(`<li [^>]*data-app="${id}"[^>]*>[\\s\\S]*?</li>`))?.[0];
@@ -86,8 +89,7 @@ test("each live app links to its jnyeholt.io address", () => {
     const item = card(html, app.id);
     assert.ok(item, `${app.id} isn't listed`);
     const [href, ...others] = hrefs(item);
-    assert.deepEqual(others, app.public ? [`https://github.com/wintermuted/${app.id}`] : [], app.id);
-    assert.equal(item.includes(`aria-label="${app.name} on GitHub"`), app.public, app.id);
+    assert.deepEqual(others, [], `${app.id} has more than one link`);
     const url = new URL(href);
     assert.equal(url.protocol, "https:", href);
     assert.equal(url.host, `${app.subdomain ?? app.id}.jnyeholt.io`, href);
@@ -111,14 +113,14 @@ test("only Go By Transit has its own subdomain, as corpo ADR 0009 decides", () =
   const marked = apps.map((app) => (app.id === "overworld" ? { ...app, live: true } : app));
   const page = renderIndex(validateApps(marked), loadCopy());
   const item = card(page, "overworld");
-  assert.deepEqual(hrefs(item), ["https://go-by-transit.jnyeholt.io/", "https://github.com/wintermuted/overworld"]);
+  assert.deepEqual(hrefs(item), ["https://go-by-transit.jnyeholt.io/"]);
   assert.ok(!page.includes("overworld.jnyeholt.io"));
 });
 
 test("marking an app live links it to its address, with its path", () => {
   const marked = apps.map((app) => (app.id === "wintermuted-ui" ? { ...app, live: true } : app));
   const item = card(renderIndex(validateApps(marked), loadCopy()), "wintermuted-ui");
-  assert.deepEqual(hrefs(item), ["https://wintermuted-ui.jnyeholt.io/showcase/", "https://github.com/wintermuted/wintermuted-ui"]);
+  assert.deepEqual(hrefs(item), ["https://wintermuted-ui.jnyeholt.io/showcase/"]);
   assert.match(item, /data-status="live"/);
 });
 
@@ -132,21 +134,16 @@ test("a public app that hasn't moved links to its repository and says it's movin
   assert.match(page, /Apps marked Moving are on their way/);
 });
 
-test("once every app has moved, the page has no Moving badge or note", () => {
-  assert.ok(apps.every((app) => app.live));
+test("once every public app has moved, the page has no Moving badge or note", () => {
+  assert.ok(apps.every((app) => app.live || !app.public));
   assert.doesNotMatch(read("index.html"), /Moving/);
 });
 
 test("a private app is listed only once it's live, and never links to its repository", () => {
-  const html = read("index.html");
-  const hidden = apps.map((app) => (app.id === "sub-killer" ? { ...app, live: false } : app));
-  const page = renderIndex(validateApps(hidden), loadCopy());
-  for (const app of apps.filter((candidate) => !candidate.public)) {
-    assert.ok(!html.includes(`github.com/wintermuted/${app.id}`), app.id);
-    assert.equal(Boolean(card(html, app.id)), app.live, app.id);
-    assert.equal(card(page, app.id), app.id === "sub-killer" ? undefined : card(html, app.id), app.id);
-  }
-  assert.ok(!page.includes("sub-killer") && !page.includes("Sub Killer"));
+  const page = (live) => renderIndex(validateApps(withSubKiller(live)), loadCopy());
+  assert.doesNotMatch(page(false), /sub-killer|Sub Killer/);
+  assert.deepEqual(hrefs(card(page(true), "sub-killer")), ["https://sub-killer.jnyeholt.io/"]);
+  assert.ok(!page(true).includes("github.com/wintermuted/sub-killer"));
 });
 
 test("apps.json and both pages' switchers list every live app, and no other", () => {
@@ -159,14 +156,14 @@ test("apps.json and both pages' switchers list every live app, and no other", ()
     assert.deepEqual(hrefs(switcher), published.map((app) => app.url), file);
     assert.equal(switcher.match(/class="app-icon/g).length, live.length, file);
   }
-  for (const [index, { icon }] of published.entries()) {
+  assert.ok(!publishedApps(withSubKiller(false)).some((app) => app.id === "sub-killer"));
+  // Sub Killer's icon is a Lucide one, whose currentColor an image can't inherit.
+  for (const { id, icon } of publishedApps(withSubKiller(true))) {
     const [, data] = /^data:image\/svg\+xml;base64,([A-Za-z0-9+/]+=*)$/.exec(icon);
     const svg = Buffer.from(data, "base64").toString();
-    assert.match(svg, /^<svg[\s\S]*<\/svg>$/, live[index].id);
-    assert.doesNotMatch(svg, /currentColor/, live[index].id);
+    assert.match(svg, /^<svg[\s\S]*<\/svg>$/, id);
+    assert.doesNotMatch(svg, /currentColor/, id);
   }
-  const hidden = apps.map((app) => (app.id === "sub-killer" ? { ...app, live: false } : app));
-  assert.ok(!publishedApps(hidden).some((app) => app.id === "sub-killer"));
 });
 
 test("the app data is checked before the page is built", () => {
