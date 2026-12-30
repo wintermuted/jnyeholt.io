@@ -43,7 +43,7 @@ test("the 404 page has its styles and a working link home from a nested path", a
   expect(await page.evaluate(() => document.styleSheets[0]?.cssRules.length ?? 0)).toBeGreaterThan(0);
   await page.getByRole("link", { name: "Go to the homepage" }).click();
   await expect(page).toHaveURL("/");
-  await expect(page.getByRole("heading", { level: 1, name: "Wintermuted" })).toBeVisible();
+  await expect(page.getByRole("heading", { level: 1, name: "Apps" })).toBeVisible();
 });
 
 test("Tab reaches every link in page order, with a visible focus indicator", async ({ page }) => {

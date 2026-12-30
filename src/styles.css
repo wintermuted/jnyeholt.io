@@ -44,20 +44,24 @@ main {
   padding-block: clamp(2.5rem, 8vw, 5rem);
 }
 
-.intro {
-  display: grid;
-  gap: var(--wm-space-4);
-  max-inline-size: 40rem;
-}
-
-.lede {
-  color: var(--wm-color-text);
-  font-size: 1.25rem;
-}
-
 .apps {
   display: grid;
   gap: var(--wm-space-4);
+}
+
+/* The theme's h2 look, for a page title that's only the list's heading. */
+.apps h1 {
+  font-size: 0.76rem;
+  font-weight: 500;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+/* The theme's h3 look: its h2 is small and uppercase. */
+.app-name {
+  font-size: 1.05rem;
+  letter-spacing: -0.01em;
+  text-transform: none;
 }
 
 .app-list {
@@ -115,10 +119,39 @@ main {
   block-size: 1.5rem;
 }
 
-.app-address,
+.app-footer,
 .app-link {
   margin-block-start: auto;
   font-size: var(--wm-text-sm);
+}
+
+.app-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--wm-space-3);
+  min-block-size: 2.25rem;
+}
+
+.app-repository {
+  display: grid;
+  flex: none;
+  place-items: center;
+  inline-size: 2.25rem;
+  block-size: 2.25rem;
+  border: 1px solid var(--wm-color-border-strong);
+  border-radius: var(--wm-radius-base);
+  color: var(--wm-color-text);
+}
+
+.app-repository:hover {
+  background: var(--wm-color-surface-strong);
+}
+
+.app-repository svg {
+  inline-size: 1.125rem;
+  block-size: 1.125rem;
+  fill: currentColor;
 }
 
 .app-address {
@@ -204,7 +237,28 @@ a:focus-visible {
 }
 
 .app-switcher a {
-  display: block;
+  display: flex;
+  align-items: center;
+  gap: var(--wm-space-3);
   padding: var(--wm-space-2) var(--wm-space-3);
   border-radius: var(--wm-radius-xs);
+  text-decoration: none;
+}
+
+.app-switcher a:hover {
+  background: var(--wm-color-surface-strong);
+}
+
+.app-switcher .app-icon {
+  inline-size: 1.5rem;
+  block-size: 1.5rem;
+}
+
+.app-switcher .app-icon-symbol {
+  border-radius: var(--wm-radius-xs);
+}
+
+.app-switcher .app-icon-symbol svg {
+  inline-size: 1rem;
+  block-size: 1rem;
 }

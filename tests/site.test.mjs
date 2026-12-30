@@ -86,7 +86,8 @@ test("each live app links to its jnyeholt.io address", () => {
     const item = card(html, app.id);
     assert.ok(item, `${app.id} isn't listed`);
     const [href, ...others] = hrefs(item);
-    assert.deepEqual(others, [], `${app.id} has more than one link`);
+    assert.deepEqual(others, app.public ? [`https://github.com/wintermuted/${app.id}`] : [], app.id);
+    assert.equal(item.includes(`aria-label="${app.name} on GitHub"`), app.public, app.id);
     const url = new URL(href);
     assert.equal(url.protocol, "https:", href);
     assert.equal(url.host, `${app.subdomain ?? app.id}.jnyeholt.io`, href);
@@ -110,7 +111,7 @@ test("only Go By Transit has its own subdomain, as corpo ADR 0009 decides", () =
   const marked = apps.map((app) => (app.id === "overworld" ? { ...app, live: true } : app));
   const page = renderIndex(validateApps(marked), loadCopy());
   const item = card(page, "overworld");
-  assert.deepEqual(hrefs(item), ["https://go-by-transit.jnyeholt.io/"]);
+  assert.deepEqual(hrefs(item), ["https://go-by-transit.jnyeholt.io/", "https://github.com/wintermuted/overworld"]);
   assert.match(item, /<p class="app-address" translate="no">go-by-transit\.jnyeholt\.io<\/p>/);
   assert.ok(!page.includes("overworld.jnyeholt.io"));
 });
@@ -118,7 +119,7 @@ test("only Go By Transit has its own subdomain, as corpo ADR 0009 decides", () =
 test("marking an app live links it to its address, with its path", () => {
   const marked = apps.map((app) => (app.id === "wintermuted-ui" ? { ...app, live: true } : app));
   const item = card(renderIndex(validateApps(marked), loadCopy()), "wintermuted-ui");
-  assert.deepEqual(hrefs(item), ["https://wintermuted-ui.jnyeholt.io/showcase/"]);
+  assert.deepEqual(hrefs(item), ["https://wintermuted-ui.jnyeholt.io/showcase/", "https://github.com/wintermuted/wintermuted-ui"]);
   assert.match(item, /data-status="live"/);
 });
 
@@ -157,6 +158,13 @@ test("apps.json and both pages' switchers list every live app, and no other", ()
   for (const file of ["index.html", "404.html"]) {
     const switcher = read(file).match(/<nav class="app-switcher"[\s\S]*?<\/nav>/)[0];
     assert.deepEqual(hrefs(switcher), published.map((app) => app.url), file);
+    assert.equal(switcher.match(/class="app-icon/g).length, live.length, file);
+  }
+  for (const [index, { icon }] of published.entries()) {
+    const [, data] = /^data:image\/svg\+xml;base64,([A-Za-z0-9+/]+=*)$/.exec(icon);
+    const svg = Buffer.from(data, "base64").toString();
+    assert.match(svg, /^<svg[\s\S]*<\/svg>$/, live[index].id);
+    assert.doesNotMatch(svg, /currentColor/, live[index].id);
   }
   const hidden = apps.map((app) => (app.id === "sub-killer" ? { ...app, live: false } : app));
   assert.ok(!publishedApps(hidden).some((app) => app.id === "sub-killer"));
@@ -211,7 +219,7 @@ test("each listed app shows its icon, as the blog's project list does", () => {
 });
 
 test("the icons have no scripts or outside references", () => {
-  const files = [...filesIn(join(root, "public")), ...filesIn(join(root, "src", "lucide"))].filter((file) => file.endsWith(".svg"));
+  const files = [...filesIn(join(root, "public")), ...filesIn(join(root, "src", "lucide")), ...filesIn(join(root, "src", "octicons"))].filter((file) => file.endsWith(".svg"));
   assert.ok(files.length > 0);
   for (const file of files) {
     assert.doesNotMatch(readFileSync(file, "utf8"), /<script|<foreignObject|\bon\w+=|href=|url\((?!#)|@import/i, relative(root, file));

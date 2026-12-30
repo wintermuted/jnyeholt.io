@@ -15,6 +15,7 @@ It's a static page that a Cloudflare Worker serves as static assets, following [
 | [`public/_headers`](public/_headers) | The hosting template's security headers, `noindex` for previews, and read access to `/apps.json` from any origin |
 | [`public/icons/`](public/icons) | The apps' own marks, as [the blog](https://jnyeholt.dev/)'s project pages show them. The Inventory, Lit RPG Adventures, Pixel Art Builder, and JSON Resume Preview marks come from [Icon Builder's SVG assets](https://github.com/wintermuted/icon-builder/tree/main/assets/svg). JSON Resume Preview's mark is kept here ready for when the app is listed. |
 | [`src/lucide/`](src/lucide) | [Lucide](https://lucide.dev/) icons, under [their license](src/lucide/LICENSE), for apps without a mark |
+| [`src/octicons/`](src/octicons) | The GitHub mark from [Octicons](https://primer.style/octicons/), under [their license](src/octicons/LICENSE), for the links to the apps' repositories |
 | [`wrangler.jsonc`](wrangler.jsonc) | The Worker's configuration: the Worker `jnyeholt-io`, with the custom domain `jnyeholt.io` |
 | [`tests/`](tests) | `site.test.mjs` checks the data, the built pages, the headers and the Worker's configuration. `pages.spec.mjs` checks both pages in Chromium. |
 | [`.github/workflows/`](.github/workflows) | CI and the deploy, and the hosting template's preview workflows |
@@ -65,7 +66,7 @@ When an app has moved, as step 3 of the [hosting runbook](https://github.com/win
 
 The **Apps** button in the footer opens a list of every live app. It's a native popover, so it needs no JavaScript.
 
-The build also writes the list to [`/apps.json`](https://jnyeholt.io/apps.json), as an array of `{ id, name, url }`, so the switcher in each app's own footer can stay current without a release. Marking an app live adds it to both. An app that isn't live is never in either, so a private app's name isn't published early. Other apps read this file, so keep its address and fields stable.
+The build also writes the list to [`/apps.json`](https://jnyeholt.io/apps.json), as an array of `{ id, name, url, icon }`, where `icon` is the app's icon as an SVG data URL, so the switcher in each app's own footer can stay current without a release. Marking an app live adds it to both. An app that isn't live is never in either, so a private app's name isn't published early. Other apps read this file, so keep its address and fields stable.
 
 ## Search engines
 

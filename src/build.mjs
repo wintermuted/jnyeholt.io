@@ -17,8 +17,8 @@ export const SITE_URL = "https://jnyeholt.io/";
 export const APP_DOMAIN = "jnyeholt.io";
 
 const GITHUB = "https://github.com/wintermuted";
-const ISSUES = "https://github.com/wintermuted/jnyeholt.io/issues";
-const PERSONAL_SITE = "https://www.jnyeholt.dev/";
+const REPOSITORY = `${GITHUB}/jnyeholt.io`;
+const ISSUES = `${REPOSITORY}/issues`;
 
 /** The theme's stylesheets the page uses, in the order the theme loads them. */
 const THEME_FILES = [
@@ -169,15 +169,35 @@ function productName(name) {
   return `<bdi translate="no">${escapeHtml(name)}</bdi>`;
 }
 
+/** A gray with at least 3:1 contrast on the theme's light and dark surfaces. */
+const SYMBOL_COLOR = "#7a7a7a";
+
+/**
+ * The app's icon as a data URL, so another app can show it without a request to this site. An image
+ * can't follow the page's text color, so a Lucide icon gets a gray that suits both themes.
+ */
+function embeddedIcon(app) {
+  const icon = iconSource(app.icon);
+  const svg = readFileSync(icon.file, "utf8").replace(/\r\n/g, "\n").trim();
+  const image = icon.kind === "lucide" ? svg.replaceAll("currentColor", SYMBOL_COLOR) : svg;
+  return `data:image/svg+xml;base64,${Buffer.from(image).toString("base64")}`;
+}
+
 /** The live apps, as /apps.json publishes them for the app switcher in every app's footer. */
 export function publishedApps(apps) {
-  return apps.filter((app) => app.live).map((app) => ({ id: app.id, name: app.name, url: appAddress(app) }));
+  return apps
+    .filter((app) => app.live)
+    .map((app) => ({ id: app.id, name: app.name, url: appAddress(app), icon: embeddedIcon(app) }));
 }
 
 /** The footer's app switcher: a button that opens a list of every live app above it, without a script. */
 function appSwitcher(apps, copy) {
-  const items = publishedApps(apps)
-    .map(({ name, url }) => `          <li><a href="${escapeHtml(url)}" translate="no">${escapeHtml(name)}</a></li>`)
+  const items = apps
+    .filter((app) => app.live)
+    .map(
+      (app) =>
+        `          <li><a href="${escapeHtml(appAddress(app))}">${appIcon(app, 24)}<span translate="no">${escapeHtml(app.name)}</span></a></li>`,
+    )
     .join("\n");
   return `<button class="app-switcher-button" type="button" popovertarget="app-switcher">${escapeHtml(copy.footer.apps)}</button>
       <nav class="app-switcher" id="app-switcher" popover aria-label="${escapeHtml(copy.footer.apps)}">
@@ -206,6 +226,7 @@ ${head}
 ${main}
     <footer class="site-footer">
       ${appSwitcher(apps, copy)}
+      <p>${message(copy.footer.source, { tags: { repository: link(REPOSITORY) } })}</p>
       <p>${message(copy.footer.report, { tags: { issues: link(ISSUES) } })}</p>
     </footer>
   </body>
@@ -214,34 +235,49 @@ ${main}
 }
 
 /**
- * The app's icon, as the blog's project list shows it: its mark as a 48-pixel image, or else a
- * Lucide icon in a bordered tile. The icon is decorative, because the app's name is next to it.
+ * The app's icon, as the blog's project list shows it: its mark as an image, `size` pixels square,
+ * or else a Lucide icon in a bordered tile. The icon is decorative, because the app's name is next to it.
  * Lucide icons are inlined, so their `currentColor` strokes follow the theme.
  */
-function appIcon(app) {
+function appIcon(app, size = 48) {
   const icon = iconSource(app.icon);
   if (icon.kind === "mark") {
-    return `<img class="app-icon" src="${escapeHtml(icon.url)}" alt="" width="48" height="48" decoding="async" />`;
+    return `<img class="app-icon" src="${escapeHtml(icon.url)}" alt="" width="${size}" height="${size}" decoding="async" />`;
   }
-  const svg = readFileSync(icon.file, "utf8")
+  return `<span class="app-icon app-icon-symbol">${inlineIcon(icon.file)}</span>`;
+}
+
+/** An SVG file's markup, for an icon that's decorative or that its link's own name describes. */
+function inlineIcon(file) {
+  return readFileSync(file, "utf8")
     .trim()
     .replace(/^<svg\b/, '<svg aria-hidden="true" focusable="false"')
     .replace(/\s*\n\s*/g, " ");
-  return `<span class="app-icon app-icon-symbol">${svg}</span>`;
 }
 
-function liveCard(app) {
+/** An icon button that links to the app's repository, or nothing for an app whose repository is private. */
+function repositoryButton(app, copy) {
+  if (!app.public) return "";
+  const label = message(copy.apps.onGitHub, { values: { name: escapeHtml(app.name) } });
+  const mark = inlineIcon(join(root, "src", "octicons", "mark-github.svg"));
+  return `
+              <a class="app-repository" href="${escapeHtml(repositoryAddress(app))}" aria-label="${label}">${mark}</a>`;
+}
+
+function liveCard(app, copy) {
   const address = appAddress(app);
   const shown = `${appHost(app)}${app.path && app.path !== "/" ? app.path : ""}`;
   return `          <li class="card app" data-app="${escapeHtml(app.id)}" data-status="live">
             <div class="app-heading">
               ${appIcon(app)}
               <div class="app-title">
-                <h3 class="app-name"><a href="${escapeHtml(address)}" translate="no">${escapeHtml(app.name)}</a></h3>
+                <h2 class="app-name"><a href="${escapeHtml(address)}" translate="no">${escapeHtml(app.name)}</a></h2>
               </div>
             </div>
             <p>${escapeHtml(app.description)}</p>
-            <p class="app-address" translate="no">${escapeHtml(shown)}</p>
+            <div class="app-footer">
+              <p class="app-address" translate="no">${escapeHtml(shown)}</p>${repositoryButton(app, copy)}
+            </div>
           </li>`;
 }
 
@@ -251,7 +287,7 @@ function movingCard(app, copy) {
             <div class="app-heading">
               ${appIcon(app)}
               <div class="app-title">
-                <h3 class="app-name" translate="no">${escapeHtml(app.name)}</h3>
+                <h2 class="app-name" translate="no">${escapeHtml(app.name)}</h2>
                 <span class="badge">${escapeHtml(copy.apps.moving)}</span>
               </div>
             </div>
@@ -260,12 +296,12 @@ function movingCard(app, copy) {
           </li>`;
 }
 
-/** Renders index.html: the introduction, then every live app, then every app that's moving. */
+/** Renders index.html: every live app, then every app that's moving. */
 export function renderIndex(apps, copy, siteUrl = SITE_URL) {
   const shown = apps.filter(isShown);
   const live = shown.filter((app) => app.live);
   const moving = shown.filter((app) => !app.live);
-  const cards = [...live.map(liveCard), ...moving.map((app) => movingCard(app, copy))].join("\n");
+  const cards = [...live.map((app) => liveCard(app, copy)), ...moving.map((app) => movingCard(app, copy))].join("\n");
   const movingNote = moving.length > 0 ? `\n        <p>${escapeHtml(copy.apps.movingNote)}</p>` : "";
   const head = [
     `<meta name="description" content="${escapeHtml(copy.site.description)}" />`,
@@ -279,17 +315,9 @@ export function renderIndex(apps, copy, siteUrl = SITE_URL) {
   ]
     .map((line) => `    ${line}`)
     .join("\n");
-  const intro = message(copy.intro.links, {
-    tags: { github: link(GITHUB), site: link(PERSONAL_SITE, ' translate="no"') },
-  });
   const main = `    <main>
-      <section class="intro" aria-labelledby="intro-heading">
-        <h1 id="intro-heading" translate="no">${escapeHtml(copy.intro.heading)}</h1>
-        <p class="lede">${escapeHtml(copy.intro.lede)}</p>
-        <p>${intro}</p>
-      </section>
       <section class="apps" aria-labelledby="apps-heading">
-        <h2 id="apps-heading">${escapeHtml(copy.apps.heading)}</h2>${movingNote}
+        <h1 id="apps-heading">${escapeHtml(copy.apps.heading)}</h1>${movingNote}
         <ul class="app-list" role="list">
 ${cards}
         </ul>

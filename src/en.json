@@ -4,11 +4,6 @@
     "title": "Wintermuted | Web apps by Jameson Nyeholt",
     "description": "Web apps that Jameson Nyeholt builds for fun, under the name Wintermuted, each at its own address on jnyeholt.io."
   },
-  "intro": {
-    "heading": "Wintermuted",
-    "lede": "Web apps that Jameson Nyeholt builds for fun, under the name Wintermuted.",
-    "links": "Find their code on <github>GitHub</github>, and more about Jameson at <site>jnyeholt.dev</site>."
-  },
   "apps": {
     "heading": "Apps",
     "movingNote": "Apps marked Moving are on their way to their own address on jnyeholt.io. Until then, their links go to their code on GitHub.",
@@ -17,6 +12,7 @@
   },
   "footer": {
     "apps": "Apps",
+    "source": "<repository>This page on GitHub</repository>",
     "report": "<issues>Report a problem with this page</issues>"
   },
   "notFound": {
