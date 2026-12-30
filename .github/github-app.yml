@@ -1,0 +1,14 @@
+# GitHub Copilot app configuration:
+# https://docs.github.com/copilot/reference/github-copilot-app-reference/repository-configuration
+# Volta runs each script on Node 26, from .nvmrc, whatever the machine's default Node is.
+scripts:
+  - name: Setup
+    command: volta run --node 26 npm ci
+    triggers:
+      - session.create
+  - name: Run
+    command: volta run --node 26 npm run dev
+
+# Wrangler prints "Ready on http://127.0.0.1:<port>". `npm run dev` lets it pick a free port.
+server_ready_pattern: 'Ready on (https?://[\w.:-]+)'
+auto_open_in_browser: true
