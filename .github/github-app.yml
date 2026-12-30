@@ -9,6 +9,6 @@ scripts:
   - name: Run
     command: volta run --node 26 npm run dev
 
-# Wrangler prints "Ready on http://127.0.0.1:<port>". `npm run dev` lets it pick a free port.
-server_ready_pattern: 'Ready on (https?://[\w.:-]+)'
+# Vite prints "Local:   http://127.0.0.1:<port>/", with the first free port from 5173.
+server_ready_pattern: 'Local:\s+(https?://\S+)'
 auto_open_in_browser: true
