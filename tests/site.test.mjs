@@ -122,15 +122,19 @@ test("marking an app live links it to its address, with its path", () => {
   assert.match(item, /data-status="live"/);
 });
 
-test("each public app that hasn't moved links to its repository and says it's moving", () => {
-  const html = read("index.html");
-  for (const app of apps.filter((candidate) => candidate.public && !candidate.live)) {
-    const item = card(html, app.id);
-    assert.ok(item, `${app.id} isn't listed`);
-    assert.deepEqual(hrefs(item), [`https://github.com/wintermuted/${app.id}`]);
-    assert.match(item, /<span class="badge">Moving<\/span>/);
-  }
-  assert.match(html, /Apps marked Moving are on their way/);
+test("a public app that hasn't moved links to its repository and says it's moving", () => {
+  const moving = apps.map((app) => (app.id === "pixel-art-builder" ? { ...app, live: false } : app));
+  const page = renderIndex(validateApps(moving), loadCopy());
+  const item = card(page, "pixel-art-builder");
+  assert.ok(item, "pixel-art-builder isn't listed");
+  assert.deepEqual(hrefs(item), ["https://github.com/wintermuted/pixel-art-builder"]);
+  assert.match(item, /<span class="badge">Moving<\/span>/);
+  assert.match(page, /Apps marked Moving are on their way/);
+});
+
+test("once every app has moved, the page has no Moving badge or note", () => {
+  assert.ok(apps.every((app) => app.live));
+  assert.doesNotMatch(read("index.html"), /Moving/);
 });
 
 test("a private app is listed only once it's live, and never links to its repository", () => {
