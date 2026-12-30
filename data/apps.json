@@ -63,6 +63,6 @@
     "icon": "icons/pixel-art-builder.svg",
     "description": "Standalone editor for small, transparent pixel art, with a Copilot canvas.",
     "public": true,
-    "live": false
+    "live": true
   }
 ]
