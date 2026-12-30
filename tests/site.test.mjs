@@ -5,7 +5,7 @@ import { createRequire } from "node:module";
 import { tmpdir } from "node:os";
 import { join, relative, resolve } from "node:path";
 import { after, before, test } from "node:test";
-import { build, darkTokens, loadApps, loadCopy, message, renderIndex, validateApps } from "../src/build.mjs";
+import { build, darkTokens, loadApps, loadCopy, message, publishedApps, renderIndex, validateApps } from "../src/build.mjs";
 import { indexablePages } from "../src/search.mjs";
 
 const root = resolve(import.meta.dirname, "..");
@@ -149,6 +149,19 @@ test("a private app is listed only once it's live, and never links to its reposi
   assert.ok(!page.includes("sub-killer") && !page.includes("Sub Killer"));
 });
 
+test("apps.json and both pages' switchers list every live app, and no other", () => {
+  const live = apps.filter((app) => app.live);
+  const published = JSON.parse(read("apps.json"));
+  assert.deepEqual(published.map((app) => app.id), live.map((app) => app.id));
+  assert.equal(published.find((app) => app.id === "overworld").url, "https://go-by-transit.jnyeholt.io/");
+  for (const file of ["index.html", "404.html"]) {
+    const switcher = read(file).match(/<nav class="app-switcher"[\s\S]*?<\/nav>/)[0];
+    assert.deepEqual(hrefs(switcher), published.map((app) => app.url), file);
+  }
+  const hidden = apps.map((app) => (app.id === "sub-killer" ? { ...app, live: false } : app));
+  assert.ok(!publishedApps(hidden).some((app) => app.id === "sub-killer"));
+});
+
 test("the app data is checked before the page is built", () => {
   const app = { id: "example", name: "Example", icon: "lucide:globe", description: "An example.", public: true, live: true };
   assert.doesNotThrow(() => validateApps([app]));
@@ -228,7 +241,7 @@ test("styles.css follows the system's dark setting with the theme's own dark tok
   assert.match(darkTokens(tokens), /--wm-color-bg:/);
 });
 
-test("_headers keeps the template's rules, with HSTS for this host only and noindex on workers.dev", () => {
+test("_headers keeps the template's rules, with HSTS for this host only, and lets any origin read apps.json", () => {
   const text = read("_headers");
   const rules = text.split(/\r?\n/).filter((line) => line.trim() !== "" && !line.startsWith("#"));
   assert.deepEqual(rules, [
@@ -239,6 +252,8 @@ test("_headers keeps the template's rules, with HSTS for this host only and noin
     "  X-Frame-Options: SAMEORIGIN",
     "  Content-Security-Policy: frame-ancestors 'self'; base-uri 'self'; object-src 'none'; form-action 'self'",
     "  Permissions-Policy: camera=(), microphone=(), geolocation=(), payment=(), usb=()",
+    "/apps.json",
+    "  Access-Control-Allow-Origin: *",
     "https://:version.:subdomain.workers.dev/*",
     "  X-Robots-Tag: noindex",
   ]);

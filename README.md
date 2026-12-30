@@ -10,9 +10,9 @@ It's a static page that a Cloudflare Worker serves as static assets, following [
 |---|---|
 | [`data/apps.json`](data/apps.json) | One entry for each app in the hosting Epic, [wintermuted/corpo#407](https://github.com/wintermuted/corpo/issues/407) |
 | [`src/en.json`](src/en.json) | The page's English copy |
-| [`src/build.mjs`](src/build.mjs) | Builds `dist/`: `index.html` and `404.html` from the data and the copy, `styles.css` from [Wintermuted UI](https://github.com/wintermuted/wintermuted-ui)'s theme and [`src/styles.css`](src/styles.css), `robots.txt` and `sitemap.xml`, and everything in `public/` unchanged |
+| [`src/build.mjs`](src/build.mjs) | Builds `dist/`: `index.html` and `404.html` from the data and the copy, `styles.css` from [Wintermuted UI](https://github.com/wintermuted/wintermuted-ui)'s theme and [`src/styles.css`](src/styles.css), `apps.json`, `robots.txt` and `sitemap.xml`, and everything in `public/` unchanged |
 | [`src/search.mjs`](src/search.mjs) | Writes `robots.txt` and `sitemap.xml`, following corpo's [search standard](https://github.com/wintermuted/corpo/blob/main/search/STANDARD.md) |
-| [`public/_headers`](public/_headers) | The hosting template's security headers, and `noindex` for previews |
+| [`public/_headers`](public/_headers) | The hosting template's security headers, `noindex` for previews, and read access to `/apps.json` from any origin |
 | [`public/icons/`](public/icons) | The apps' own marks, as [the blog](https://jnyeholt.dev/)'s project pages show them. The Inventory, Lit RPG Adventures, Pixel Art Builder, and JSON Resume Preview marks come from [Icon Builder's SVG assets](https://github.com/wintermuted/icon-builder/tree/main/assets/svg). JSON Resume Preview's mark is kept here ready for when the app is listed. |
 | [`src/lucide/`](src/lucide) | [Lucide](https://lucide.dev/) icons, under [their license](src/lucide/LICENSE), for apps without a mark |
 | [`wrangler.jsonc`](wrangler.jsonc) | The Worker's configuration: the Worker `jnyeholt-io`, with the custom domain `jnyeholt.io` |
@@ -60,6 +60,12 @@ When an app has moved, as step 3 of the [hosting runbook](https://github.com/win
 3. Check that its `name` and `description` still match its title or manifest and its repository's description.
 
 `npm test` fails if a live app's link isn't `https://<id>.jnyeholt.io/...`, or its `subdomain`'s, if an app other than overworld has a `subdomain`, or if anything links to the old GitHub Pages address, which Safe Browsing flags ([wintermuted/corpo#403](https://github.com/wintermuted/corpo/issues/403)).
+
+## App switcher
+
+The **Apps** button in the footer opens a list of every live app. It's a native popover, so it needs no JavaScript.
+
+The build also writes the list to [`/apps.json`](https://jnyeholt.io/apps.json), as an array of `{ id, name, url }`, so the switcher in each app's own footer can stay current without a release. Marking an app live adds it to both. An app that isn't live is never in either, so a private app's name isn't published early. Other apps read this file, so keep its address and fields stable.
 
 ## Search engines
 

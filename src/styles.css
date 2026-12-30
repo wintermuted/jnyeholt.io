@@ -138,6 +138,73 @@ a:focus-visible {
 }
 
 .site-footer {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--wm-space-3) var(--wm-space-5);
   padding-block-end: var(--wm-space-6);
   font-size: var(--wm-text-sm);
+}
+
+.app-switcher-button {
+  min-block-size: 2.25rem;
+  padding: var(--wm-space-1) var(--wm-space-3);
+  border: 1px solid var(--wm-color-border-strong);
+  border-radius: var(--wm-radius-base);
+  background: var(--wm-color-surface-solid);
+  color: var(--wm-color-text);
+  font: inherit;
+  cursor: pointer;
+  anchor-name: --app-switcher;
+}
+
+.app-switcher-button::after {
+  content: "\25B4" / "";
+  margin-inline-start: var(--wm-space-2);
+}
+
+.app-switcher-button:focus-visible,
+.app-switcher a:focus-visible {
+  outline: 2px solid var(--wm-color-accent);
+  outline-offset: 2px;
+}
+
+/* Without anchor positioning, the list opens in the window's bottom corner, above the footer. */
+.app-switcher {
+  position: fixed;
+  inset: auto;
+  inset-block-end: 5rem;
+  inset-inline-start: var(--wm-space-6);
+  min-inline-size: 14rem;
+  max-inline-size: calc(100vw - 2 * var(--wm-space-6));
+  max-block-size: calc(100vh - 7rem);
+  margin: 0;
+  padding: var(--wm-space-2);
+  overflow-y: auto;
+  border: 1px solid var(--wm-color-border-strong);
+  border-radius: var(--wm-radius-base);
+  background: var(--wm-color-surface-solid);
+  color: var(--wm-color-text);
+}
+
+@supports (position-area: block-start span-inline-end) {
+  .app-switcher {
+    inset: auto;
+    position-anchor: --app-switcher;
+    position-area: block-start span-inline-end;
+    max-block-size: calc(100% - var(--wm-space-2));
+    margin-block-end: var(--wm-space-2);
+  }
+}
+
+.app-switcher ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.app-switcher a {
+  display: block;
+  padding: var(--wm-space-2) var(--wm-space-3);
+  border-radius: var(--wm-radius-xs);
 }

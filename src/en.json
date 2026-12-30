@@ -16,6 +16,7 @@
     "onGitHub": "{{name}} on GitHub"
   },
   "footer": {
+    "apps": "Apps",
     "report": "<issues>Report a problem with this page</issues>"
   },
   "notFound": {

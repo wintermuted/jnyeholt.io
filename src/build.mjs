@@ -1,6 +1,6 @@
 // Builds the homepage into dist/: index.html and 404.html from the app data and the English copy,
-// styles.css from Wintermuted UI's theme and src/styles.css, robots.txt and sitemap.xml for crawlers,
-// and everything in public/ unchanged.
+// styles.css from Wintermuted UI's theme and src/styles.css, apps.json for the other apps' switchers,
+// robots.txt and sitemap.xml for crawlers, and everything in public/ unchanged.
 // The page needs no JavaScript. Run it with `npm run build`.
 import { cpSync, existsSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { createRequire } from "node:module";
@@ -169,7 +169,25 @@ function productName(name) {
   return `<bdi translate="no">${escapeHtml(name)}</bdi>`;
 }
 
-function page({ title, head, main, copy }) {
+/** The live apps, as /apps.json publishes them for the app switcher in every app's footer. */
+export function publishedApps(apps) {
+  return apps.filter((app) => app.live).map((app) => ({ id: app.id, name: app.name, url: appAddress(app) }));
+}
+
+/** The footer's app switcher: a button that opens a list of every live app above it, without a script. */
+function appSwitcher(apps, copy) {
+  const items = publishedApps(apps)
+    .map(({ name, url }) => `          <li><a href="${escapeHtml(url)}" translate="no">${escapeHtml(name)}</a></li>`)
+    .join("\n");
+  return `<button class="app-switcher-button" type="button" popovertarget="app-switcher">${escapeHtml(copy.footer.apps)}</button>
+      <nav class="app-switcher" id="app-switcher" popover aria-label="${escapeHtml(copy.footer.apps)}">
+        <ul role="list">
+${items}
+        </ul>
+      </nav>`;
+}
+
+function page({ title, head, main, apps, copy }) {
   return `<!doctype html>
 <html lang="en" dir="ltr">
   <head>
@@ -187,6 +205,7 @@ ${head}
     </header>
 ${main}
     <footer class="site-footer">
+      ${appSwitcher(apps, copy)}
       <p>${message(copy.footer.report, { tags: { issues: link(ISSUES) } })}</p>
     </footer>
   </body>
@@ -276,14 +295,14 @@ ${cards}
         </ul>
       </section>
     </main>`;
-  return page({ title: copy.site.title, head, main, copy });
+  return page({ title: copy.site.title, head, main, apps, copy });
 }
 
 /**
  * Renders 404.html. Cloudflare serves it at the missing page's own address, at any depth, so
  * every link and asset path starts at the root.
  */
-export function render404(copy) {
+export function render404(apps, copy) {
   const main = `    <main class="not-found">
       <h1>${escapeHtml(copy.notFound.heading)}</h1>
       <p>${escapeHtml(copy.notFound.body)}</p>
@@ -293,6 +312,7 @@ export function render404(copy) {
     title: copy.notFound.title,
     head: `    <meta name="robots" content="noindex" />`,
     main,
+    apps,
     copy,
   });
 }
@@ -334,7 +354,8 @@ export function build({ outDir = join(root, "dist"), siteUrl = process.env.SITE_
   rmSync(outDir, { recursive: true, force: true });
   cpSync(join(root, "public"), outDir, { recursive: true });
   writeFileSync(join(outDir, "index.html"), renderIndex(apps, copy, siteUrl));
-  writeFileSync(join(outDir, "404.html"), render404(copy));
+  writeFileSync(join(outDir, "404.html"), render404(apps, copy));
+  writeFileSync(join(outDir, "apps.json"), `${JSON.stringify(publishedApps(apps), null, 2)}\n`);
   writeFileSync(join(outDir, "styles.css"), renderStyles());
   writeFileSync(join(outDir, "robots.txt"), renderRobots(siteUrl));
   const pages = indexablePages(outDir, siteUrl).map(({ file, url }) => {
