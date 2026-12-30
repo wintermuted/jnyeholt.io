@@ -112,7 +112,6 @@ test("only Go By Transit has its own subdomain, as corpo ADR 0009 decides", () =
   const page = renderIndex(validateApps(marked), loadCopy());
   const item = card(page, "overworld");
   assert.deepEqual(hrefs(item), ["https://go-by-transit.jnyeholt.io/", "https://github.com/wintermuted/overworld"]);
-  assert.match(item, /<p class="app-address" translate="no">go-by-transit\.jnyeholt\.io<\/p>/);
   assert.ok(!page.includes("overworld.jnyeholt.io"));
 });
 
@@ -209,7 +208,7 @@ test("each listed app shows its icon, as the blog's project list does", () => {
   for (const app of apps.filter((candidate) => candidate.public || candidate.live)) {
     const item = card(html, app.id);
     if (app.icon.startsWith("icons/")) {
-      assert.match(item, new RegExp(`<img class="app-icon" src="/${app.icon}" alt="" width="48" height="48"`), app.id);
+      assert.match(item, new RegExp(`<img class="app-icon" src="/${app.icon}" alt="" width="96" height="96"`), app.id);
       assert.deepEqual(readFileSync(join(dist, app.icon)), readFileSync(join(root, "public", app.icon)), app.id);
     } else {
       assert.match(item, /<span class="app-icon app-icon-symbol"><svg aria-hidden="true" focusable="false" /, app.id);

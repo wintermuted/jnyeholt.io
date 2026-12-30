@@ -1,7 +1,5 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" fill="none">
-  <rect width="128" height="128" rx="28" fill="#000000"/>
-  <path d="M64 18L108 43V85L64 110L20 85V43L64 18Z" fill="#1F1F1F"/>
-  <path d="M64 27L96 45L64 63L32 45L64 27Z" fill="#FFFFFF"/>
-  <path d="M32 45L64 63V101L32 83V45Z" fill="#B3B3B3"/>
-  <path d="M96 45L64 63V101L96 83V45Z" fill="#6F6F6F"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128">
+  <style>g{fill:#0d0d0d}@media (prefers-color-scheme:dark){g{fill:#e0e0e0}}</style>
+  <defs><clipPath id="disc"><circle cx="64" cy="64" r="48"/></clipPath></defs>
+  <g clip-path="url(#disc)"><path d="M16 16h96v42H16Z"/><path d="M16 66h68v10H16Zm78 0h18v10H94Z"/><path d="M16 84h24v10H16Zm34 0h62v10H50Z"/><path d="M16 102h96v10H16Z"/></g>
 </svg>

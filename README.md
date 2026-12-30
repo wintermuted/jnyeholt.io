@@ -46,7 +46,7 @@ An app's entry in [`data/apps.json`](data/apps.json) has:
 - `id`: the repository's name, which is also its subdomain unless `subdomain` says otherwise;
 - `name`: the app's own name, from its page title or web manifest;
 - `icon`: either `icons/<file>.svg`, the app's mark in [`public/icons/`](public/icons), or `lucide:<name>`, a [Lucide](https://lucide.dev/icons/) icon in [`src/lucide/`](src/lucide). Use the same icon as the app's project page on the blog. If it has none, use the blog's default for its kind, such as `lucide:globe` for a web app;
-- `description`: the repository's one-line description on GitHub;
+- `description`: the repository's one-line description on GitHub. The page doesn't show it;
 - `public`: whether the repository is public;
 - `live`: whether the app is served at its new address;
 - `path`, optionally: the page to link to, when it isn't `/`, such as wintermuted-ui's `/showcase/`;

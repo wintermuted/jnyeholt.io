@@ -6,9 +6,9 @@
   color-scheme: light dark;
 }
 
-/* Solid colors instead of the theme's background gradient and translucent cards. axe can't
-   measure contrast over a gradient or a backdrop filter, so it reported every text color as
-   incomplete; tests/pages.spec.mjs fails if it can't measure one again. */
+/* A solid color instead of the theme's background gradient. axe can't measure contrast over a
+   gradient, so it reported every text color as incomplete; tests/pages.spec.mjs fails if it can't
+   measure one again. */
 body {
   background: var(--wm-color-bg);
 }
@@ -34,8 +34,9 @@ main,
   text-decoration: none;
 }
 
+/* The mark, the blog's, has a margin of an eighth of its size, so this lines it up with the page. */
 .site-brand img {
-  border-radius: var(--wm-radius-base);
+  margin: -0.3125rem;
 }
 
 main {
@@ -66,42 +67,59 @@ main {
 
 .app-list {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(min(100%, 17rem), 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 13rem), 1fr));
   gap: var(--wm-space-4);
   margin: 0;
+  margin-block-start: var(--wm-space-4);
   padding: 0;
   list-style: none;
 }
 
-.app {
-  display: flex;
-  flex-direction: column;
-  gap: var(--wm-space-3);
-  padding: var(--wm-space-5);
-  background: var(--wm-color-surface-solid);
-  backdrop-filter: none;
-}
-
+.app,
 .app-heading {
   display: flex;
+  flex-direction: column;
   align-items: center;
   gap: var(--wm-space-3);
+  text-align: center;
 }
 
-/* The name and its Moving badge, which wraps under the name rather than under the icon. */
+.app {
+  position: relative;
+  padding: var(--wm-space-4);
+  border-radius: var(--wm-radius-base);
+}
+
+/* The theme's own grays barely show against its dark background. */
+.app:hover {
+  background: color-mix(in srgb, var(--wm-color-text) 12%, var(--wm-color-bg));
+}
+
+.app-name a {
+  border: 0;
+  text-decoration: none;
+}
+
+/* A live app's link covers its whole item, under its repository button. */
+.app-name a::after {
+  position: absolute;
+  inset: 0;
+  content: "";
+}
+
+/* The name and its Moving badge, which wraps under the name. */
 .app-title {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
+  justify-content: center;
   gap: var(--wm-space-2);
-  min-inline-size: 0;
 }
 
-/* Each app's icon, at the size the blog's project list shows it. */
 .app-icon {
   flex: none;
-  inline-size: 3rem;
-  block-size: 3rem;
+  inline-size: 6rem;
+  block-size: 6rem;
   object-fit: contain;
 }
 
@@ -110,30 +128,20 @@ main {
   display: grid;
   place-items: center;
   border: 1px solid var(--wm-color-border-strong);
-  border-radius: 0.75rem;
+  border-radius: 1.5rem;
   color: var(--wm-color-text-secondary);
 }
 
 .app-icon-symbol svg {
-  inline-size: 1.5rem;
-  block-size: 1.5rem;
+  inline-size: 3rem;
+  block-size: 3rem;
 }
 
-.app-footer,
 .app-link {
-  margin-block-start: auto;
   font-size: var(--wm-text-sm);
 }
-
-.app-footer {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--wm-space-3);
-  min-block-size: 2.25rem;
-}
-
 .app-repository {
+  position: relative;
   display: grid;
   flex: none;
   place-items: center;
@@ -145,18 +153,13 @@ main {
 }
 
 .app-repository:hover {
-  background: var(--wm-color-surface-strong);
+  background: var(--wm-color-bg);
 }
 
 .app-repository svg {
   inline-size: 1.125rem;
   block-size: 1.125rem;
   fill: currentColor;
-}
-
-.app-address {
-  color: var(--wm-color-text-muted);
-  overflow-wrap: anywhere;
 }
 
 .not-found {

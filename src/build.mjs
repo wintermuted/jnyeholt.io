@@ -25,7 +25,6 @@ const THEME_FILES = [
   "styles/tokens.css",
   "styles/base.css",
   "styles/components/badge.css",
-  "styles/components/card.css",
 ];
 
 /** The files each indexable page's content comes from. The newest change to one is the page's lastmod. */
@@ -221,7 +220,7 @@ ${head}
   </head>
   <body>
     <header class="site-header">
-      <a class="site-brand" href="/"><img src="/favicon.svg" alt="" width="32" height="32" /><span translate="no">${escapeHtml(copy.site.name)}</span></a>
+      <a class="site-brand" href="/"><img src="/favicon.svg" alt="" width="40" height="40" /><span translate="no">${escapeHtml(copy.site.name)}</span></a>
     </header>
 ${main}
     <footer class="site-footer">
@@ -239,7 +238,7 @@ ${main}
  * or else a Lucide icon in a bordered tile. The icon is decorative, because the app's name is next to it.
  * Lucide icons are inlined, so their `currentColor` strokes follow the theme.
  */
-function appIcon(app, size = 48) {
+function appIcon(app, size = 96) {
   const icon = iconSource(app.icon);
   if (icon.kind === "mark") {
     return `<img class="app-icon" src="${escapeHtml(icon.url)}" alt="" width="${size}" height="${size}" decoding="async" />`;
@@ -260,30 +259,25 @@ function repositoryButton(app, copy) {
   if (!app.public) return "";
   const label = message(copy.apps.onGitHub, { values: { name: escapeHtml(app.name) } });
   const mark = inlineIcon(join(root, "src", "octicons", "mark-github.svg"));
-  return `
-              <a class="app-repository" href="${escapeHtml(repositoryAddress(app))}" aria-label="${label}">${mark}</a>`;
+  return `            <a class="app-repository" href="${escapeHtml(repositoryAddress(app))}" aria-label="${label}">${mark}</a>
+`;
 }
 
 function liveCard(app, copy) {
   const address = appAddress(app);
-  const shown = `${appHost(app)}${app.path && app.path !== "/" ? app.path : ""}`;
-  return `          <li class="card app" data-app="${escapeHtml(app.id)}" data-status="live">
+  return `          <li class="app" data-app="${escapeHtml(app.id)}" data-status="live">
             <div class="app-heading">
               ${appIcon(app)}
               <div class="app-title">
                 <h2 class="app-name"><a href="${escapeHtml(address)}" translate="no">${escapeHtml(app.name)}</a></h2>
               </div>
             </div>
-            <p>${escapeHtml(app.description)}</p>
-            <div class="app-footer">
-              <p class="app-address" translate="no">${escapeHtml(shown)}</p>${repositoryButton(app, copy)}
-            </div>
-          </li>`;
+${repositoryButton(app, copy)}          </li>`;
 }
 
 function movingCard(app, copy) {
   const name = productName(app.name);
-  return `          <li class="card app" data-app="${escapeHtml(app.id)}" data-status="moving">
+  return `          <li class="app" data-app="${escapeHtml(app.id)}" data-status="moving">
             <div class="app-heading">
               ${appIcon(app)}
               <div class="app-title">
@@ -291,7 +285,6 @@ function movingCard(app, copy) {
                 <span class="badge">${escapeHtml(copy.apps.moving)}</span>
               </div>
             </div>
-            <p>${escapeHtml(app.description)}</p>
             <p class="app-link">${link(repositoryAddress(app))(message(copy.apps.onGitHub, { values: { name } }))}</p>
           </li>`;
 }
