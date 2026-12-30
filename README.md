@@ -13,7 +13,7 @@ It's a static page that a Cloudflare Worker serves as static assets, following [
 | [`src/build.mjs`](src/build.mjs) | Builds `dist/`: `index.html` and `404.html` from the data and the copy, `styles.css` from [Wintermuted UI](https://github.com/wintermuted/wintermuted-ui)'s theme and [`src/styles.css`](src/styles.css), `robots.txt` and `sitemap.xml`, and everything in `public/` unchanged |
 | [`src/search.mjs`](src/search.mjs) | Writes `robots.txt` and `sitemap.xml`, following corpo's [search standard](https://github.com/wintermuted/corpo/blob/main/search/STANDARD.md) |
 | [`public/_headers`](public/_headers) | The hosting template's security headers, and `noindex` for previews |
-| [`public/icons/`](public/icons) | The apps' own marks, as [the blog](https://jnyeholt.dev/)'s project pages show them |
+| [`public/icons/`](public/icons) | The apps' own marks, as [the blog](https://jnyeholt.dev/)'s project pages show them. The Inventory, Lit RPG Adventures, and Pixel Art Builder marks come from [Icon Builder's SVG assets](https://github.com/wintermuted/icon-builder/tree/main/assets/svg). |
 | [`src/lucide/`](src/lucide) | [Lucide](https://lucide.dev/) icons, under [their license](src/lucide/LICENSE), for apps without a mark |
 | [`wrangler.jsonc`](wrangler.jsonc) | The Worker's configuration: the Worker `jnyeholt-io`, with the custom domain `jnyeholt.io` |
 | [`tests/`](tests) | `site.test.mjs` checks the data, the built pages, the headers and the Worker's configuration. `pages.spec.mjs` checks both pages in Chromium. |
