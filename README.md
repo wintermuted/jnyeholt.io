@@ -16,7 +16,8 @@ It's a static page that a Cloudflare Worker serves as static assets, following [
 | [`public/icons/`](public/icons) | The apps' own marks, as [the blog](https://jnyeholt.dev/)'s project pages show them. The Inventory, Lit RPG Adventures, Pixel Art Builder, and JSON Resume Preview marks come from [Icon Builder's SVG assets](https://github.com/wintermuted/icon-builder/tree/main/assets/svg). JSON Resume Preview's mark is kept here ready for when the app is listed. |
 | [`src/lucide/`](src/lucide) | [Lucide](https://lucide.dev/) icons, under [their license](src/lucide/LICENSE), for apps without a mark |
 | [`wrangler.jsonc`](wrangler.jsonc) | The Worker's configuration: the Worker `jnyeholt-io`, with the custom domain `jnyeholt.io` |
-| [`tests/`](tests) | `site.test.mjs` checks the data, the built pages, the headers and the Worker's configuration. `pages.spec.mjs` checks both pages in Chromium. |
+| [`vite.config.mjs`](vite.config.mjs) | The local development server |
+| [`tests/`](tests) | `site.test.mjs` checks the data, the built pages, the headers and the Worker's configuration. `dev.test.mjs` checks the development server. `pages.spec.mjs` checks both pages in Chromium. |
 | [`.github/workflows/`](.github/workflows) | CI and the deploy, and the hosting template's preview workflows |
 
 ## Develop
@@ -26,13 +27,15 @@ Use Node 26, from [`.nvmrc`](.nvmrc), and the npm 11 that comes with it. [`.npmr
 ```sh
 npm ci
 npm run build       # writes dist/
-npm test            # the data, the built pages, the headers and wrangler.jsonc
+npm run dev         # serves the site with Vite, and rebuilds and reloads it when a source changes
+npm test            # the data, the built pages, the headers, wrangler.jsonc and the dev server
 npm run test:pages  # builds dist/, then runs axe and the page checks in Chromium against `wrangler dev`
 npx wrangler dev    # serves dist/ at http://localhost:8787 the way the Worker does
-npm run dev         # builds dist/, then serves it the same way on a free port
 ```
 
-In the GitHub Copilot app, [`.github/github-app.yml`](.github/github-app.yml) runs `npm ci` when a session starts and adds a **Run** button for `npm run dev`. Both use [Volta](https://volta.sh/) to get Node 26. The free port keeps sessions from colliding, and keeps `npm run test:pages`, which reuses any server on 8787, from testing another session's site.
+Vite is only for local development: [`vite.config.mjs`](vite.config.mjs) runs `src/build.mjs` and serves `dist/`, so the page is the one that's deployed plus Vite's reload script. It doesn't apply [`public/_headers`](public/_headers) or the Worker's redirects. To check those, use `npx wrangler dev`, which runs Cloudflare's own runtime and serves the last build. The browser checks, the previews and the deploy use Wrangler too.
+
+In the GitHub Copilot app, [`.github/github-app.yml`](.github/github-app.yml) runs `npm ci` when a session starts and adds a **Run** button for `npm run dev`. Both use [Volta](https://volta.sh/) to get Node 26. Vite takes the next free port from 5173, so sessions don't collide. `npm run test:pages` reuses any server on 8787, so stop a `wrangler dev` from another session first.
 
 `npm run test:pages` needs Chromium for the lockfile's Playwright version (`npx playwright install chromium`). CI runs it in the matching Playwright image.
 
