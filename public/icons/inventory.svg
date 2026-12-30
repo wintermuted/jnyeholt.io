@@ -1,6 +1,16 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
-  <rect width="512" height="512" rx="112" fill="#171b22"/>
-  <path d="M148 184c0-58 47-105 105-105 49 0 91 34 102 81 36 7 63 39 63 77 0 43-35 78-78 78H172c-43 0-78-35-78-78 0-30 17-56 42-69 4 6 8 11 12 16Z" fill="#7dd3a7"/>
-  <path d="M166 281h180l-17 150H183l-17-150Z" fill="#f3f4f6"/>
-  <path d="M209 317v78M256 317v78M303 317v78" stroke="#171b22" stroke-width="18" stroke-linecap="round"/>
+<svg xmlns="http://www.w3.org/2000/svg" width="128" height="128" viewBox="0 0 128 128" role="img" aria-labelledby="title description">
+  <title id="title">Inventory - Fridge</title>
+  <desc id="description">A refrigerator with a yellow shopping-list note stuck to its door.</desc>
+  <rect x="4" y="4" width="120" height="120" rx="28" fill="#14352B"/>
+  <rect x="34" y="14" width="60" height="100" rx="9" fill="#E8EDF0"/>
+  <path d="M34 48H94" stroke="#14352B" stroke-width="4"/>
+  <rect x="41" y="24" width="5" height="16" rx="2.5" fill="#9AB0A6"/>
+  <rect x="41" y="58" width="5" height="26" rx="2.5" fill="#9AB0A6"/>
+  <g transform="rotate(6 72 80)">
+    <rect x="56" y="60" width="30" height="38" rx="2" fill="#F2D16B"/>
+    <circle cx="71" cy="62" r="3.5" fill="#E2574C"/>
+    <path d="M61 74l3 3 5-6M61 88l3 3 5-6" fill="none" stroke="#14352B" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+    <rect x="72" y="73" width="10" height="3" rx="1.5" fill="#14352B"/>
+    <rect x="72" y="87" width="8" height="3" rx="1.5" fill="#14352B"/>
+  </g>
 </svg>
