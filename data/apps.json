@@ -47,7 +47,7 @@
     "icon": "icons/inventory.svg",
     "description": "Local-first cooking PWA that checks which recipes you can make with the ingredients and tools you have.",
     "public": true,
-    "live": false
+    "live": true
   },
   {
     "id": "sub-killer",
